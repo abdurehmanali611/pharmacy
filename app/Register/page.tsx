@@ -153,7 +153,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [setupFee, setSetupFee] = useState<number | null>(null);
-  const [quarterlyFee, setQuarterlyFee] = useState<number | null>(null);
+  const [yearlyFee, setYearlyFee] = useState<number | null>(null);
   const [pricingDescription, setPricingDescription] = useState("");
   const [pricingLoading, setPricingLoading] = useState(true);
   const [agents, setAgents] = useState<{ id: number; displayName: string; phone?: string | null; city?: string | null }[]>([]);
@@ -195,12 +195,12 @@ export default function RegisterPage() {
         const data = await fetchPublicPricing();
         if (!active) return;
         setSetupFee(Number(data.setup_fee_etb) || 0);
-        setQuarterlyFee(Number(data.quarterly_fee_etb) || 0);
+        setYearlyFee(Number(data.yearly_fee_etb) || 0);
         setPricingDescription((data.description || "").trim());
       } catch {
         if (!active) return;
         setSetupFee(15000);
-        setQuarterlyFee(5000);
+        setYearlyFee(20000);
       } finally {
         if (active) setPricingLoading(false);
       }
@@ -328,13 +328,13 @@ export default function RegisterPage() {
                 </div>
                 <div className="rounded-xl border border-sky-400/15 bg-sky-400/6 px-3.5 py-2.5">
                   <p className="text-[10px] font-semibold tracking-wide text-white/45 uppercase">
-                    Quarterly
+                    Yearly
                   </p>
                   <p className="mt-0.5 font-display text-lg font-semibold text-sky-200">
                     {pricingLoading ? (
                       <Loader2 className="inline size-5 animate-spin text-white/40" />
                     ) : (
-                      formatEtb(quarterlyFee ?? 0)
+                      formatEtb(yearlyFee ?? 0)
                     )}
                   </p>
                 </div>
@@ -458,18 +458,18 @@ export default function RegisterPage() {
                       </ol>
 
                       {pricingDescription ||
-                      (quarterlyFee != null && !pricingLoading) ? (
+                      (yearlyFee != null && !pricingLoading) ? (
                         <div className="space-y-1 border-t border-white/8 pt-3.5">
                           {pricingDescription ? (
                             <p className="text-xs leading-relaxed text-white/45">
                               {pricingDescription}
                             </p>
                           ) : null}
-                          {quarterlyFee != null && !pricingLoading ? (
+                          {yearlyFee != null && !pricingLoading ? (
                             <p className="text-xs leading-relaxed text-white/45">
-                              Quarterly subscription after approval:{" "}
+                              Yearly subscription after approval:{" "}
                               <span className="font-medium text-white/75">
-                                {formatEtb(quarterlyFee)}
+                                {formatEtb(yearlyFee)}
                               </span>
                               .
                             </p>

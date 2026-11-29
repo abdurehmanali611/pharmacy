@@ -28,7 +28,7 @@ import { tenantPayment } from "@/lib/validations";
 
 type BillingSnapshot = {
   setup_fee_etb?: number;
-  quarterly_fee_etb?: number;
+  yearly_fee_etb?: number;
   setup_fee_approved?: boolean;
   free_trial_ends_at?: string | null;
   subscription_paid_until?: string | null;
@@ -57,7 +57,7 @@ export default function PaymentVerificationPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [billing, setBilling] = useState<BillingSnapshot | null>(null);
-  const [paymentKind, setPaymentKind] = useState<"setup" | "quarterly">("setup");
+  const [paymentKind, setPaymentKind] = useState<"setup" | "yearly">("setup");
   const [pending, setPending] = useState<PendingSubmission>(null);
 
   const form = useForm<z.infer<typeof tenantPayment>>({
@@ -73,8 +73,8 @@ export default function PaymentVerificationPage() {
 
   const amount = useMemo(() => {
     if (!billing) return 0;
-    return paymentKind === "quarterly"
-      ? Number(billing.quarterly_fee_etb || 0)
+    return paymentKind === "yearly"
+      ? Number(billing.yearly_fee_etb || 0)
       : Number(billing.setup_fee_etb || 0);
   }, [billing, paymentKind]);
 
@@ -95,8 +95,8 @@ export default function PaymentVerificationPage() {
       .then((data) => {
         setBilling(data.billing);
         const kind =
-          (data.payment_kind as "setup" | "quarterly") ||
-          (localStorage.getItem("payment_kind") as "setup" | "quarterly") ||
+          (data.payment_kind as "setup" | "yearly") ||
+          (localStorage.getItem("payment_kind") as "setup" | "yearly") ||
           "setup";
         setPaymentKind(kind);
         setPending(data.pending_submission);
@@ -145,7 +145,7 @@ export default function PaymentVerificationPage() {
       description="Transfer the required fee to Apex Solution, then submit your transfer ID for approval."
       sideLabel="Apex Billing"
       sideTitle="Unlock your Medicare workspace."
-      sideCopy={`Send payment to CBE ${APEX_SOLUTION_CBE_ACCOUNT}. Setup and quarterly renewals are reviewed by Apex before full access is restored.`}
+      sideCopy={`Send payment to CBE ${APEX_SOLUTION_CBE_ACCOUNT}. Setup and yearly renewals are reviewed by Apex before full access is restored.`}
     >
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading billing…</p>

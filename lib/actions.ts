@@ -1403,8 +1403,7 @@ export async function fetchPublicPricing() {
   return response.data as {
     business_type: string;
     setup_fee_etb: number;
-    quarterly_fee_etb: number;
-    yearly_fee_etb?: number;
+    yearly_fee_etb: number;
     source?: string;
     description?: string;
   };

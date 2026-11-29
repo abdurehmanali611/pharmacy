@@ -23,7 +23,7 @@ type BillingState = {
   access_mode?: string;
   billing: {
     setup_fee_etb?: number;
-    quarterly_fee_etb?: number;
+    yearly_fee_etb?: number;
     setup_fee_approved?: boolean;
     free_trial_ends_at?: string | null;
     subscription_paid_until?: string | null;
@@ -84,18 +84,18 @@ export function BillingAlerts({ className }: { className?: string }) {
   const isHard = HARD_PERIODS.has(period);
   const needsAttention = isSoft || isHard;
 
-  const paymentKind = useMemo<"setup" | "quarterly">(() => {
+  const paymentKind = useMemo<"setup" | "yearly">(() => {
     if (period === "trial_ending" || period === "trial_expired") return "setup";
-    if (state?.payment_kind === "quarterly") return "quarterly";
+    if (state?.payment_kind === "yearly") return "yearly";
     if (!state?.billing?.setup_fee_approved) return "setup";
-    return "quarterly";
+    return "yearly";
   }, [period, state]);
 
   const amount = useMemo(() => {
     if (!state?.billing) return 0;
     return paymentKind === "setup"
       ? Number(state.billing.setup_fee_etb || 0)
-      : Number(state.billing.quarterly_fee_etb || 0);
+      : Number(state.billing.yearly_fee_etb || 0);
   }, [paymentKind, state]);
 
   const daysLeft = useMemo(() => {
@@ -118,7 +118,7 @@ export function BillingAlerts({ className }: { className?: string }) {
         );
       }
     } else {
-      lines.push("Quarterly subscription keeps inventory, sales, and staff access active.");
+      lines.push("Yearly subscription keeps inventory, sales, and staff access active.");
       if (state?.billing?.subscription_paid_until) {
         lines.push(
           `Paid until: ${new Date(state.billing.subscription_paid_until).toLocaleDateString()}`,

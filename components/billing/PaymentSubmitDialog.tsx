@@ -26,7 +26,7 @@ import {
 import { Logout, submitTenantPayment } from "@/lib/actions";
 import { tenantPayment } from "@/lib/validations";
 
-type PaymentKind = "setup" | "quarterly";
+type PaymentKind = "setup" | "yearly";
 
 type Props = {
   open: boolean;
@@ -66,7 +66,7 @@ export function PaymentSubmitDialog({
 
   const title = useMemo(
     () =>
-      paymentKind === "setup" ? "Setup fee verification" : "Quarterly subscription payment",
+      paymentKind === "setup" ? "Setup fee verification" : "Yearly subscription payment",
     [paymentKind],
   );
 
@@ -74,7 +74,7 @@ export function PaymentSubmitDialog({
     if (paymentKind === "setup") {
       return "Your free trial has ended (or is ending). Pay the Medicare setup fee to Apex Solution, then enter your transfer ID.";
     }
-    return "Your quarterly subscription needs renewal. Pay Apex Solution, then enter your transfer ID for approval.";
+    return "Your yearly subscription needs renewal. Pay Apex Solution, then enter your transfer ID for approval.";
   }, [paymentKind]);
 
   async function onSubmit(values: z.infer<typeof tenantPayment>) {
