@@ -26,4 +26,5 @@ export const DRUG_CATEGORIES: DrugCategoryOption[] = [
   { id: 15, name: "Medical Supplies & Equipments", value: "medical_supplies" },
   { id: 16, name: "CNS Drugs", value: "cns_drugs" },
   { id: 17, name: "Respiratory Drugs", value: "respiratory" },
+  { id: 18, name: "Sanitary Pad", value: "sanitary_pad" },
 ];
