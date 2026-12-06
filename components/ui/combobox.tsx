@@ -46,6 +46,7 @@ export function Combobox({
   contentClassName,
   id,
   align = "start",
+  fullLabels = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -58,6 +59,8 @@ export function Combobox({
   contentClassName?: string;
   id?: string;
   align?: "start" | "center" | "end";
+  /** Show every label in full (no ellipsis); the list grows to fit the longest one. */
+  fullLabels?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -98,12 +101,13 @@ export function Combobox({
         >
           <span
             className={cn(
-              "flex min-w-0 items-center gap-2 truncate text-left",
+              "flex min-w-0 items-center gap-2 text-left",
+              fullLabels ? "whitespace-nowrap" : "truncate",
               !selected && "text-white/40",
             )}
           >
             {selected?.icon}
-            <span className="truncate">{selected?.label ?? placeholder}</span>
+            <span className={fullLabels ? undefined : "truncate"}>{selected?.label ?? placeholder}</span>
           </span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-white/40" />
         </Button>
@@ -112,6 +116,7 @@ export function Combobox({
         align={align}
         className={cn(
           "w-(--radix-popover-trigger-width) border-apex-orange/20 bg-[#0b0a28] p-1.5",
+          fullLabels && "w-auto min-w-(--radix-popover-trigger-width) max-w-[min(26rem,calc(100vw-2rem))]",
           contentClassName,
         )}
       >
@@ -145,9 +150,9 @@ export function Combobox({
                           isSelected ? "opacity-100" : "opacity-0",
                         )}
                       />
-                      <span className="flex min-w-0 flex-1 items-center gap-2 truncate">
+                      <span className={cn("flex min-w-0 flex-1 items-center gap-2", !fullLabels && "truncate")}>
                         {option.icon}
-                        <span className="truncate">{option.label}</span>
+                        <span className={fullLabels ? "whitespace-nowrap" : "truncate"}>{option.label}</span>
                         {option.hint ? (
                           <span className="text-muted-foreground">
                             · {option.hint}

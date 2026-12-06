@@ -104,7 +104,8 @@ export function PackSellingPanel({
                 value={looseUnit}
                 onChange={onLooseUnitChange}
                 options={LOOSE_UNIT_OPTIONS.map((u) => ({ label: u.label, value: u.value }))}
-                placeholder="Tablet, capsule…"
+                placeholder="Tablet, strip…"
+                fullLabels
                 searchPlaceholder="Search units…"
                 disabled={disabled}
                 className={control}

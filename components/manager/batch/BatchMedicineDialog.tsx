@@ -12,7 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
-import { MEDICINE_UNITS, unitLabel } from "@/lib/medicineUnits";
+import { MEDICINE_UNIT_OPTIONS, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DRUG_CATEGORIES } from "@/constants";
@@ -45,7 +45,7 @@ type MedicineLine = {
 const createEmptyLine = (): MedicineLine => ({
   id: Math.random().toString(36).substring(2, 9),
   name: "",
-  category: "tablet",
+  category: "",
   supplier_id: "",
   price: "",
   cost: "",
@@ -115,6 +115,10 @@ export function BatchMedicineDialog({
       const line = lines[i];
       if (!line.name.trim()) {
         toast.error(`Line #${i + 1}: Medicine name is required`);
+        return;
+      }
+      if (!line.category) {
+        toast.error(`Line #${i + 1} (${line.name || "Item"}): Please select a category`);
         return;
       }
       if (!line.supplier_id) {
@@ -225,6 +229,7 @@ export function BatchMedicineDialog({
                       onChange={(val) => updateLine(line.id, "category", val)}
                       options={DRUG_CATEGORIES.map((cat) => ({ label: cat.name, value: cat.value }))}
                       placeholder="Select category"
+                      fullLabels
                       className="h-10 border-white/10 bg-white/4 text-sm"
                     />
                   </div>
@@ -264,7 +269,7 @@ export function BatchMedicineDialog({
 
                   <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-white/70">Quantity &amp; Unit</label>
-                    <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-2">
+                    <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-2">
                       <Input
                         type="number"
                         placeholder="0"
@@ -275,7 +280,8 @@ export function BatchMedicineDialog({
                       <Combobox
                         value={line.unit}
                         onChange={(val) => updateLine(line.id, "unit", val)}
-                        options={MEDICINE_UNITS.map((u) => ({ label: u.label, value: u.value }))}
+                        options={MEDICINE_UNIT_OPTIONS}
+                        fullLabels
                         placeholder="Unit"
                         searchPlaceholder="Search units..."
                         className="h-10 border-white/10 bg-white/4 text-sm"

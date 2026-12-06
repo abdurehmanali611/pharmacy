@@ -6,12 +6,12 @@ export type SaleUnit = "pack" | "loose";
 
 export const LOOSE_UNIT_OPTIONS = [
   { value: "tablet", label: "Tablet" },
-  { value: "capsule", label: "Capsule" },
+  { value: "strip", label: "Strip" },
   { value: "sachet", label: "Sachet" },
   { value: "ampoule", label: "Ampoule" },
   { value: "piece", label: "Piece" },
-  { value: "ml", label: "Millilitre (ml)" },
-  { value: "gram", label: "Gram" },
+  { value: "bottle", label: "Bottle" },
+  { value: "tube", label: "Tube" },
 ] as const;
 
 export const packSize = (m: Pick<MedicineData, "pack_size">) => Math.max(1, Number(m.pack_size) || 1);

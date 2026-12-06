@@ -33,7 +33,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
-import { MEDICINE_UNITS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
+import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { isSplittable, stockText } from "@/lib/packSelling";
 import { DRUG_CATEGORIES } from "@/constants";
@@ -210,6 +210,7 @@ export function MedicineManagementSection({
                           options={DRUG_CATEGORIES.map((item) => ({ label: item.name, value: item.value }))}
                           placeholder="Select category"
                           searchPlaceholder="Search categories..."
+                          fullLabels
                           className={medicineEditControlClass}
                         />
                       )}
@@ -265,7 +266,7 @@ export function MedicineManagementSection({
                   />
                   <div className="space-y-2">
                     <label htmlFor="quantity" className={medicineEditLabelClass}>Quantity &amp; unit</label>
-                    <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-2">
+                    <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-2">
                       <CustomFormField
                         name="quantity"
                         control={form.control}
@@ -282,7 +283,8 @@ export function MedicineManagementSection({
                             id="medicine-unit"
                             value={field.value}
                             onChange={field.onChange}
-                            options={MEDICINE_UNITS.map((u) => ({ label: u.label, value: u.value }))}
+                            options={MEDICINE_UNIT_OPTIONS}
+                            fullLabels
                             placeholder="Unit"
                             searchPlaceholder="Search units..."
                             className={medicineEditControlClass}

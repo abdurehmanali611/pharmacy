@@ -1,12 +1,18 @@
 export const MEDICINE_UNITS = [
-  { value: "litre", label: "Litre" },
-  { value: "kilogram", label: "Kilogram" },
-  { value: "piece", label: "Piece" },
-  { value: "packet", label: "Packet" },
-  { value: "box", label: "Box" },
-  { value: "dozen", label: "Dozen" },
-  { value: "other", label: "Other" },
+  { value: "litre", label: "Litre", abbr: "L" },
+  { value: "kilogram", label: "Kilogram", abbr: "kg" },
+  { value: "piece", label: "Piece", abbr: "pc" },
+  { value: "packet", label: "Packet", abbr: "pkt" },
+  { value: "box", label: "Box", abbr: "bx" },
+  { value: "dozen", label: "Dozen", abbr: "doz" },
+  { value: "other", label: "Other", abbr: "" },
 ] as const;
+
+/** Options for dropdowns: the full name with its abbreviation, e.g. "Kilogram (kg)". */
+export const MEDICINE_UNIT_OPTIONS = MEDICINE_UNITS.map((u) => ({
+  value: u.value,
+  label: u.abbr ? `${u.label} (${u.abbr})` : u.label,
+}));
 
 export const DEFAULT_MEDICINE_UNIT = "piece";
 
