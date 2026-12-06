@@ -200,7 +200,7 @@ export default function ManagerView() {
     const requestId = ++medicineRequestRef.current;
     const response = await fetchMedicinePage({
       page,
-      pageSize: 4,
+      pageSize: 10,
       search: search.trim() || undefined,
       createdDate: createdDate || undefined,
       ordering: "-created_at",
@@ -279,7 +279,9 @@ export default function ManagerView() {
     setLoading(true);
     try {
       if (medicineToEdit) {
-        await EditMedicine({ ...data, id: medicineToEdit.id }, setLoading);
+        const saved = await EditMedicine({ ...data, id: medicineToEdit.id }, setLoading);
+        // Keep the dialog open when the server refused the change, so nothing typed is lost.
+        if (!saved) return;
         setMedicineToEdit(null);
       } else {
         await createMedicine(data, setLoading);

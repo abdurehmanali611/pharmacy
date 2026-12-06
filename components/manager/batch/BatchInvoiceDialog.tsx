@@ -6,6 +6,7 @@ import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 
 import { CloudinaryImageUploader } from "@/components/customFormField";
+import { DOCUMENT_ACCEPT } from "@/lib/printDocument";
 import { AddLineBar, LineNumber } from "@/components/manager/kit";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -320,7 +321,8 @@ export function BatchInvoiceDialog({
                   <CloudinaryImageUploader
                     id={`invoice-image-${line.id}`}
                     value={line.invoice_image}
-                    placeholder="Upload or take a photo of the invoice"
+                    placeholder="Upload a scanned PDF or take a photo of the invoice"
+                    accept={DOCUMENT_ACCEPT}
                     disabled={submitting}
                     onChange={(url) => updateLine(line.id, "invoice_image", url)}
                   />

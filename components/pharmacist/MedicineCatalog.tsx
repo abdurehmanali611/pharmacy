@@ -495,7 +495,20 @@ export function MedicineCatalog({
           expired && "border-red-400/20 opacity-75",
         )}
       >
-        <CardContent className="flex-1 space-y-2.5 p-3">
+        <CardContent
+          className={cn("flex-1 space-y-2.5 p-3", !expired && "cursor-pointer")}
+          title={expired ? undefined : "Click to order this medicine"}
+          onClick={(event) => {
+            // Controls inside the card (batch stepper, unit toggle...) keep their own behaviour.
+            if ((event.target as HTMLElement).closest("button,input,label,a,select,[role=radio],[role=checkbox],[role=switch]")) return;
+            if (loading || expired) return;
+            if (!hasStock(medicine)) {
+              toast.error(`${medicine.name} is out of stock.`);
+              return;
+            }
+            handleSingleOrder(medicine);
+          }}
+        >
           <div className="group/medicine-image relative h-24 overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_35%,rgba(168,85,247,0.16),transparent_55%),linear-gradient(145deg,rgba(255,255,255,0.06),rgba(6,5,26,0.82))]">
             {medicine.image_url ? (
               <Image

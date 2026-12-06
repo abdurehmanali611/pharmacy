@@ -9,6 +9,7 @@ import {
   Package,
   Pill,
   Search,
+  ChevronDown,
   ShieldAlert,
   Trash2,
   TriangleAlert,
@@ -86,6 +87,8 @@ export function SalesRulesSection({
   onRefresh: () => void | Promise<void>;
 }) {
   const [lines, setLines] = useState<RuleLine[]>(() => [emptyLine()]);
+  const [openBands, setOpenBands] = useState(true);
+  const [openApproval, setOpenApproval] = useState(true);
   const [savingRules, setSavingRules] = useState(false);
   const [savingApproval, setSavingApproval] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -261,18 +264,24 @@ export function SalesRulesSection({
       </section>
 
       <section className={cn(workspacePanelClass, "p-5 sm:p-6")}>
-        <header className="mb-4 flex items-start gap-3 border-b border-white/10 pb-4">
+        <header
+          className={cn("flex cursor-pointer items-start gap-3", openBands && "mb-4 border-b border-white/10 pb-4")}
+          onClick={() => setOpenBands((v) => !v)}
+        >
           <span className="tint-icon tint-violet flex h-11 w-11 items-center justify-center rounded-2xl">
             <Layers className="h-5 w-5" />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="font-display text-xl font-bold text-white">Quantity bands</h3>
             <p className="text-sm text-white/60">
               Share one threshold across several medicines. Leave final empty for “or more”.
             </p>
           </div>
+          <CollapseToggle open={openBands} label="quantity bands" onToggle={() => setOpenBands((v) => !v)} />
         </header>
 
+        {openBands ? (
+        <>
         <div className="space-y-3">
           {lines.map((line, index) => (
             <div
@@ -449,10 +458,15 @@ export function SalesRulesSection({
             </Table>
           </div>
         ) : null}
+        </>
+        ) : null}
       </section>
 
       <section className={cn(workspacePanelClass, "p-5 sm:p-6")}>
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+        <header
+          className={cn("flex cursor-pointer flex-wrap items-start justify-between gap-3", openApproval && "mb-4 border-b border-white/10 pb-4")}
+          onClick={() => setOpenApproval((v) => !v)}
+        >
           <div className="flex items-start gap-3">
             <span className="tint-icon tint-amber flex h-11 w-11 items-center justify-center rounded-2xl">
               <ShieldAlert className="h-5 w-5" />
@@ -464,15 +478,21 @@ export function SalesRulesSection({
               </p>
             </div>
           </div>
-          <Button
-            type="button"
-            className="bg-amber-500 text-[#0c0a2a] hover:bg-amber-400"
-            disabled={!selectedIds.size || savingApproval || loading}
-            onClick={() => void markNeedsApproval()}
-          >
-            Needs Approval ({selectedIds.size})
-          </Button>
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <Button
+              type="button"
+              className="bg-amber-500 text-[#0c0a2a] hover:bg-amber-400"
+              disabled={!selectedIds.size || savingApproval || loading}
+              onClick={() => void markNeedsApproval()}
+            >
+              Needs Approval ({selectedIds.size})
+            </Button>
+            <CollapseToggle open={openApproval} label="needs approval" onToggle={() => setOpenApproval((v) => !v)} />
+          </div>
         </header>
+
+        {openApproval ? (
+        <>
 
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-white/8 bg-white/2.5 p-3 sm:flex-row sm:items-center sm:p-3.5">
           <div className="relative flex-1">
@@ -670,7 +690,27 @@ export function SalesRulesSection({
             </Table>
           </div>
         ) : null}
+        </>
+        ) : null}
       </section>
     </div>
+  );
+}
+
+function CollapseToggle({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={`${open ? "Collapse" : "Expand"} ${label}`}
+      title={open ? "Collapse" : "Expand"}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/14 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white"
+    >
+      <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+    </button>
   );
 }

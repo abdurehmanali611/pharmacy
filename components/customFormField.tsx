@@ -6,7 +6,8 @@ import { format } from "date-fns";
 import { CalendarIcon, ImageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
-import { Camera } from "lucide-react";
+import { Camera, FileText } from "lucide-react";
+import { isPdfUrl } from "@/lib/printDocument";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
@@ -137,6 +138,7 @@ export const CloudinaryImageUploader = ({
   );
   const [uploading, setUploading] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
+  const [previewIsPdf, setPreviewIsPdf] = React.useState(false);
 
   React.useEffect(() => {
     (() => {
@@ -146,6 +148,7 @@ export const CloudinaryImageUploader = ({
 
   const handleCameraCapture = async (file: File) => {
     const localPreview = URL.createObjectURL(file);
+    setPreviewIsPdf(false);
     setPreviewUrl(localPreview);
     setUploading(true);
 
@@ -175,6 +178,8 @@ export const CloudinaryImageUploader = ({
     }
 
     const localPreview = URL.createObjectURL(file);
+    const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    setPreviewIsPdf(pdf);
     setPreviewUrl(localPreview);
     setUploading(true);
 
@@ -182,7 +187,7 @@ export const CloudinaryImageUploader = ({
       const uploadedUrl = await uploadImageToCloudinary(file);
       onChange(uploadedUrl);
       setPreviewUrl(uploadedUrl);
-      toast.success("Image uploaded successfully");
+      toast.success(pdf ? "PDF uploaded successfully" : "Image uploaded successfully");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Image upload failed";
@@ -201,7 +206,24 @@ export const CloudinaryImageUploader = ({
         htmlFor={id}
         className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-8 text-center"
       >
-        {previewUrl ? (
+        {previewUrl && (previewIsPdf || isPdfUrl(previewUrl)) ? (
+          <div className="relative flex h-40 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-white/10 bg-white/4">
+            <FileText className="size-10 text-rose-300" />
+            <p className="text-sm font-semibold text-white">{uploading ? "Uploading PDF..." : "PDF document attached"}</p>
+            <a
+              href={previewUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-xs font-semibold text-cyan-200 underline underline-offset-2"
+            >
+              Open to check
+            </a>
+            <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity hover:opacity-100">
+              {uploading ? "Uploading..." : "Change file"}
+            </div>
+          </div>
+        ) : previewUrl ? (
           <div className="relative h-40 w-full overflow-hidden rounded-2xl border border-white/10">
             <Image
               src={previewUrl}
@@ -227,7 +249,7 @@ export const CloudinaryImageUploader = ({
                   : (placeholder ?? "Upload an image")}
               </p>
               <p className="text-xs text-stone-400">
-                PNG, JPG, or WebP supported
+                {accept?.includes("pdf") ? "PNG, JPG, WebP or scanned PDF" : "PNG, JPG, or WebP supported"}
               </p>
             </div>
           </>

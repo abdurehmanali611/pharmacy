@@ -47,7 +47,7 @@ export const addMedicine = z.object({
     category: z.string().min(1, "Please select a category"),
     price: z.number().positive("Price must be a positive number"),
     cost: z.number().nonnegative("Cost must be a number"),
-    quantity: z.number().int().positive("Quantity must be a positive integer"),
+    quantity: z.number().int().nonnegative("Quantity cannot be negative"),
     unit: z.string().min(1, "Please select a unit"),
     pack_size: z.number().int().min(1).optional(),
     loose_unit: z.string().optional(),

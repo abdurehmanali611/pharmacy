@@ -42,7 +42,7 @@ import {
   type MovementRow,
 } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
-import { isCritical } from "@/lib/packSelling";
+import { isCritical, trimNumber } from "@/lib/packSelling";
 
 export type InventoryMode = "all" | "credit" | "paid";
 
@@ -496,7 +496,7 @@ export function InventoryPaymentSection({
           ].map(([label, value, cls, border]) => (
             <div key={label as string} className={cn("rounded-2xl border bg-white/4 px-4 py-3", border as string)}>
               <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-white/60">{label}</p>
-              <p className={cn("mt-1 font-display text-2xl font-bold tabular-nums", cls as string)}>{(value as number).toLocaleString()}</p>
+              <p className={cn("mt-1 font-display text-2xl font-bold tabular-nums", cls as string)}>{trimNumber(value as number)}</p>
             </div>
           ))}
         </div>
@@ -663,13 +663,13 @@ export function InventoryPaymentSection({
                       <TableCell className="tabular-nums text-white/85">{row.received}</TableCell>
                       <TableCell>
                         <div className="w-24 space-y-1">
-                          <p className="text-sm font-bold tabular-nums text-fuchsia-200">{row.sold} sold</p>
+                          <p className="text-sm font-bold tabular-nums text-fuchsia-200">{trimNumber(row.sold)} sold</p>
                           <QuantityBar row={row} />
                         </div>
                       </TableCell>
                       <TableCell>
                         <p className={cn("font-bold tabular-nums", row.inStock <= 0 ? "text-rose-300" : isCritical(row.medicine) ? "text-rose-200" : "text-emerald-200")}>
-                          {row.inStock}
+                          {trimNumber(row.inStock)}
                         </p>
                         {row.lost ? <p className="text-[11px] text-amber-200/80">{row.lost} lost</p> : null}
                       </TableCell>

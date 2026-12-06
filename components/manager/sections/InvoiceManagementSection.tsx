@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
-import { CalendarDays, Pencil, Receipt } from "lucide-react";
+import { CalendarDays, FileText, Pencil, Printer, Receipt } from "lucide-react";
+import { DOCUMENT_ACCEPT, isPdfUrl, printDocument } from "@/lib/printDocument";
 import Image from "next/image";
 import type { z } from "zod";
 
@@ -357,7 +358,8 @@ export function InvoiceManagementSection({
                       control={form.control}
                       fieldType={formFieldTypes.IMAGE_UPLOADER}
                       label="Invoice image"
-                      placeholder="Upload invoice scan or receipt photo"
+                      placeholder="Upload invoice scan, PDF or receipt photo"
+                      accept={DOCUMENT_ACCEPT}
                       className="items-center **:data-[slot=field-label]:text-center"
                     />
                   </div>
@@ -467,7 +469,17 @@ export function InvoiceManagementSection({
                       <TableRow key={invoice.id} className="border-white/8">
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            {invoice.invoice_image ? (
+                            {invoice.invoice_image && isPdfUrl(invoice.invoice_image) ? (
+                              <a
+                                href={invoice.invoice_image}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open scanned PDF"
+                                className="tint-icon tint-rose flex size-11 shrink-0 items-center justify-center rounded-2xl"
+                              >
+                                <FileText className="h-4 w-4" />
+                              </a>
+                            ) : invoice.invoice_image ? (
                               <Image
                                 src={invoice.invoice_image}
                                 alt={`Invoice ${invoice.invoice_number}`}
@@ -503,6 +515,17 @@ export function InvoiceManagementSection({
                         <TableCell>{statusBadge(invoice.invoice_status)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
+                            {invoice.invoice_image ? (
+                              <Button
+                                size="icon-sm"
+                                variant="outline"
+                                onClick={() => void printDocument(invoice.invoice_image as string)}
+                                aria-label={`Print invoice ${invoice.invoice_number}`}
+                                title="Print the scanned invoice"
+                              >
+                                <Printer className="h-4 w-4" />
+                              </Button>
+                            ) : null}
                             <Button
                               size="icon-sm"
                               variant="outline"

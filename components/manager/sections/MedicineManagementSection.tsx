@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
+import { toast } from "sonner";
 import { BadgeCheck, PackageX, Pencil, Pill, Upload, Wallet, X } from "lucide-react";
 import type { z } from "zod";
 
@@ -126,7 +127,7 @@ export function MedicineManagementSection({
   onImport: (file: File) => void | Promise<void>;
   onPageChange: (page: number) => void;
 }) {
-  const pageSize = 4;
+  const pageSize = 10;
 
   // Selection is keyed by id and keeps the medicine, so batch actions work across pages.
   const [selected, setSelected] = useState<Record<string, MedicineData>>({});
@@ -179,7 +180,11 @@ export function MedicineManagementSection({
                   </div>
                 </div>
               </DialogHeader>
-            <form className="grid gap-5 p-5 sm:p-6" onSubmit={form.handleSubmit(onSubmit)}>
+            <form className="grid gap-5 p-5 sm:p-6" onSubmit={form.handleSubmit(onSubmit, (errors) => {
+              // Some fields (image, pack size...) have no visible message, so say what blocked the save.
+              const first = Object.entries(errors)[0];
+              toast.error(`${first?.[0]?.replace(/_/g, " ") ?? "A field"}: ${String(first?.[1]?.message ?? "is not valid")}`);
+            })}>
               <section className="space-y-5">
                 <div className="grid gap-3 md:grid-cols-3">
                   <CustomFormField
