@@ -87,8 +87,8 @@ export function SalesRulesSection({
   onRefresh: () => void | Promise<void>;
 }) {
   const [lines, setLines] = useState<RuleLine[]>(() => [emptyLine()]);
-  const [openBands, setOpenBands] = useState(true);
-  const [openApproval, setOpenApproval] = useState(true);
+  const [openBands, setOpenBands] = useState(false);
+  const [openApproval, setOpenApproval] = useState(false);
   const [savingRules, setSavingRules] = useState(false);
   const [savingApproval, setSavingApproval] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
