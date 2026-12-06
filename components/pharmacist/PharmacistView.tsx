@@ -52,11 +52,6 @@ const purchaseColumns: ColumnDef<PurchaseData>[] = [
     cell: ({ row }) => formatCurrency(row.original.total_price),
   },
   {
-    accessorKey: "profit",
-    header: "Profit",
-    cell: ({ row }) => formatCurrency(row.original.profit),
-  },
-  {
     accessorKey: "created_at",
     header: "Date",
     cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString(),

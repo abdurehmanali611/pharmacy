@@ -1,5 +1,5 @@
 import type { MedicineData } from "@/lib/actions";
-import { unitLabel } from "@/lib/medicineUnits";
+import { pluralWord, unitLabel } from "@/lib/medicineUnits";
 
 /** A sale line counts whole packs (strips, boxes...) or loose units (tablets...). */
 export type SaleUnit = "pack" | "loose";
@@ -9,9 +9,14 @@ export const LOOSE_UNIT_OPTIONS = [
   { value: "strip", label: "Strip" },
   { value: "sachet", label: "Sachet" },
   { value: "ampoule", label: "Ampoule" },
-  { value: "piece", label: "Piece" },
+  { value: "vial", label: "Vial" },
   { value: "bottle", label: "Bottle" },
   { value: "tube", label: "Tube" },
+  { value: "tin", label: "Tin" },
+  { value: "bag", label: "Bag" },
+  { value: "roll", label: "Roll" },
+  { value: "each", label: "Each" },
+  { value: "piece", label: "Piece" },
 ] as const;
 
 export const packSize = (m: Pick<MedicineData, "pack_size">) => Math.max(1, Number(m.pack_size) || 1);
@@ -23,12 +28,7 @@ export const looseName = (m: Pick<MedicineData, "loose_unit">) => (m.loose_unit 
 
 export const packName = (m: Pick<MedicineData, "unit">) => unitLabel(m.unit).toLowerCase();
 
-export function plural(word: string, count: number) {
-  if (count === 1) return word;
-  if (word === "ml" || word === "dozen" || word === "other") return word;
-  if (/(x|s|ch|sh)$/.test(word)) return `${word}es`;
-  return `${word}s`;
-}
+export const plural = pluralWord;
 
 export const unitWord = (m: MedicineData, saleUnit: SaleUnit, count = 2) =>
   plural(saleUnit === "loose" ? looseName(m) : packName(m), count);
