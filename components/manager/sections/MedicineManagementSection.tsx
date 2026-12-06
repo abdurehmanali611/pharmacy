@@ -239,20 +239,20 @@ export function MedicineManagementSection({
                     ) : null}
                   </div>
                   <CustomFormField
-                    name="price"
+                    name="cost"
                     control={form.control}
                     fieldType={formFieldTypes.INPUT}
-                    label="Sale price"
+                    label="Cost price"
                     placeholder="0.00"
                     type="number"
                     labelClassName={medicineEditLabelClass}
                     inputClassName={medicineEditControlClass}
                   />
                   <CustomFormField
-                    name="cost"
+                    name="price"
                     control={form.control}
                     fieldType={formFieldTypes.INPUT}
-                    label="Cost price"
+                    label="Sale price"
                     placeholder="0.00"
                     type="number"
                     labelClassName={medicineEditLabelClass}

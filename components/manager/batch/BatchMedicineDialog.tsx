@@ -253,23 +253,23 @@ export function BatchMedicineDialog({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-white/70">Sale Price (ETB)</label>
-                    <Input
-                      type="number"
-                      placeholder="0.00"
-                      value={line.price}
-                      onChange={(e) => updateLine(line.id, "price", e.target.value)}
-                      className="h-10 border-white/10 bg-white/4 text-sm"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-white/70">Cost Price (ETB)</label>
                     <Input
                       type="number"
                       placeholder="0.00"
                       value={line.cost}
                       onChange={(e) => updateLine(line.id, "cost", e.target.value)}
+                      className="h-10 border-white/10 bg-white/4 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-white/70">Sale Price (ETB)</label>
+                    <Input
+                      type="number"
+                      placeholder="0.00"
+                      value={line.price}
+                      onChange={(e) => updateLine(line.id, "price", e.target.value)}
                       className="h-10 border-white/10 bg-white/4 text-sm"
                     />
                   </div>
