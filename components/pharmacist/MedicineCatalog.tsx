@@ -55,7 +55,7 @@ import { Input } from "@/components/ui/input";
 import { DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { hasStock, isSplittable, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
+import { hasStock, isCritical, isSplittable, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
 import { SaleUnitToggle } from "@/components/pharmacist/SaleUnitToggle";
 import { QuantityStepper } from "@/components/pharmacist/QuantityStepper";
 import type { DiscountRuleData, MedicineData } from "@/lib/actions";
@@ -526,9 +526,17 @@ export function MedicineCatalog({
                 {categoryLabel(medicine.category)}
               </span>
             </div>
-            <Badge variant={getStockTone(quantity)} className="shrink-0 whitespace-normal text-right leading-tight">
-              {splittable ? stockText(medicine) : `${quantity} left`}
-            </Badge>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              {isCritical(medicine) ? (
+                <Badge variant="destructive" className="gap-1 text-[10px] uppercase">
+                  <TriangleAlert className="size-3" />
+                  Critical
+                </Badge>
+              ) : null}
+              <Badge variant={getStockTone(quantity)} className="whitespace-normal text-right leading-tight">
+                {splittable ? stockText(medicine) : `${quantity} left`}
+              </Badge>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">

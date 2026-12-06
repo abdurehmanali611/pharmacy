@@ -35,7 +35,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
-import { isSplittable, stockText } from "@/lib/packSelling";
+import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
+import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, stockText } from "@/lib/packSelling";
 import { DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -351,6 +352,20 @@ export function MedicineManagementSection({
                   inputClassName={medicineEditControlClass}
                   labelClassName={medicineEditLabelClass}
                 />
+                <CriticalLevelPanel
+                  amount={form.watch("critical_amount") != null ? String(form.watch("critical_amount")) : ""}
+                  onAmountChange={(v) => form.setValue("critical_amount", v === "" ? null : Math.max(0, Math.floor(Number(v))), { shouldDirty: true })}
+                  unit={form.watch("critical_unit") ?? "pack"}
+                  onUnitChange={(v) => form.setValue("critical_unit", v, { shouldDirty: true })}
+                  packLabel={MEDICINE_UNIT_OPTIONS.find((o) => o.value === form.watch("unit"))?.label ?? "Piece (pc)"}
+                  looseLabel={
+                    splitOn && Number(form.watch("pack_size") ?? 1) > 1
+                      ? (LOOSE_UNIT_OPTIONS.find((o) => o.value === form.watch("loose_unit"))?.label ?? "Piece")
+                      : ""
+                  }
+                  inputClassName={medicineEditControlClass}
+                  labelClassName={medicineEditLabelClass}
+                />
                 <div className="rounded-2xl border border-fuchsia-300/25 bg-fuchsia-400/6 p-4">
                   <PaidSummary
                     received={Number(medicineToEdit.received_quantity ?? medicineToEdit.quantity) + (Number(form.watch("quantity") || 0) - Number(medicineToEdit.quantity))}
@@ -440,6 +455,8 @@ export function MedicineManagementSection({
                             { header: "Unit" },
                             { header: "Pack size", kind: "number" },
                             { header: "Loose stock", kind: "number" },
+                            { header: "Critical level" },
+                            { header: "Critical now" },
                             { header: "Received", kind: "number" },
                             { header: "Cost price", kind: "money" },
                             { header: "Sale price", kind: "money" },
@@ -457,6 +474,8 @@ export function MedicineManagementSection({
                             unitLabel(m.unit),
                             Number(m.pack_size ?? 1),
                             Number(m.loose_stock ?? 0),
+                            m.critical_amount != null ? criticalText(m) : "",
+                            isCritical(m) ? "Yes" : "",
                             Number(m.received_quantity ?? m.quantity ?? 0),
                             Number(m.cost || 0),
                             Number(m.price || 0),
@@ -607,6 +626,12 @@ export function MedicineManagementSection({
                                   {stockLevel === "critical" ? "CRITICAL" : stockLevel === "low" ? "LOW" : "OK"}
                                 </Badge>
                                 <p className="text-xs font-semibold text-white/70">{isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}</p>
+                                {isCritical(item) ? (
+                                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-rose-300/45 bg-rose-400/18 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-rose-100">
+                                    <span className="size-1.5 animate-pulse rounded-full bg-rose-300" />
+                                    Critical
+                                  </span>
+                                ) : null}
                               </div>
                             );
                           })()}

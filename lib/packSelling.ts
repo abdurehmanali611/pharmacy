@@ -67,3 +67,24 @@ export const soldPacks = (p: { quantity: number | string; pack_quantity?: number
 
 /** Up to two decimals, no trailing zeros: 3, 0.3, 12.5. */
 export const trimNumber = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/** Stock on hand counted in the unit the critical level is set in. */
+export function stockInCriticalUnit(m: MedicineData): number {
+  const packs = Number(m.quantity || 0);
+  const loose = Number(m.loose_stock || 0);
+  if (m.critical_unit === "loose" && isSplittable(m)) return packs * packSize(m) + loose;
+  return isSplittable(m) ? packs + loose / packSize(m) : packs;
+}
+
+/** True once stock has fallen to the critical amount (or below), when one is set. */
+export function isCritical(m: MedicineData): boolean {
+  if (m.critical_amount == null || m.critical_amount === ("" as unknown)) return false;
+  return stockInCriticalUnit(m) <= Number(m.critical_amount);
+}
+
+/** "5 packets" / "30 tablets": the critical level in words. */
+export function criticalText(m: MedicineData): string {
+  const amount = Number(m.critical_amount ?? 0);
+  const word = m.critical_unit === "loose" && isSplittable(m) ? looseName(m) : packName(m);
+  return `${amount} ${plural(word, amount)}`;
+}

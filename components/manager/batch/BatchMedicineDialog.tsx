@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
 import { MEDICINE_UNIT_OPTIONS, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
+import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
+import { LOOSE_UNIT_OPTIONS } from "@/lib/packSelling";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DRUG_CATEGORIES } from "@/constants";
 import { createBatchMedicines, type addMedicine, type SupplierData } from "@/lib/actions";
@@ -34,6 +36,8 @@ type MedicineLine = {
   pack_size: string;
   loose_unit: string;
   loose_price: string;
+  critical_amount: string;
+  critical_unit: "pack" | "loose";
   paid_amount: string;
   paid_touched: boolean;
   batch_number: string;
@@ -55,6 +59,8 @@ const createEmptyLine = (): MedicineLine => ({
   pack_size: "",
   loose_unit: "tablet",
   loose_price: "",
+  critical_amount: "",
+  critical_unit: "pack",
   paid_amount: "",
   paid_touched: false,
   batch_number: "",
@@ -158,6 +164,8 @@ export function BatchMedicineDialog({
       pack_size: line.split ? Math.floor(Number(line.pack_size)) : 1,
       loose_unit: line.split ? line.loose_unit || "tablet" : "",
       loose_price: line.split && line.loose_price !== "" ? Number(line.loose_price) : null,
+      critical_amount: line.critical_amount !== "" ? Math.max(0, Math.floor(Number(line.critical_amount))) : null,
+      critical_unit: line.critical_unit === "loose" && line.split ? "loose" : "pack",
       paid_amount: Math.round(linePaid(line) * 100) / 100,
       batch_number: line.batch_number.trim(),
       expiry_date: line.expiry_date || null,
@@ -376,6 +384,18 @@ export function BatchMedicineDialog({
                     packLabel={unitLabel(line.unit).toLowerCase()}
                     salePrice={Number(line.price) || 0}
                     cost={Number(line.cost) || 0}
+                    disabled={submitting}
+                  />
+                </div>
+
+                <div className="mt-3">
+                  <CriticalLevelPanel
+                    amount={line.critical_amount}
+                    onAmountChange={(v) => patchLine(line.id, { critical_amount: v })}
+                    unit={line.critical_unit}
+                    onUnitChange={(v) => patchLine(line.id, { critical_unit: v })}
+                    packLabel={MEDICINE_UNIT_OPTIONS.find((o) => o.value === line.unit)?.label ?? "Piece (pc)"}
+                    looseLabel={line.split && Number(line.pack_size) > 1 ? (LOOSE_UNIT_OPTIONS.find((o) => o.value === line.loose_unit)?.label ?? "Piece") : ""}
                     disabled={submitting}
                   />
                 </div>

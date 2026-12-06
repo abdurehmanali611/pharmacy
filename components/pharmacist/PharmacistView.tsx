@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/chrome/AppShell";
 import type { HeaderStat } from "@/components/chrome/AppShell";
 import type { AppNotification } from "@/components/chrome/HeaderActions";
-import { hasStock, soldPacks, trimNumber, unitPrice, type SaleUnit } from "@/lib/packSelling";
+import { hasStock, isCritical, soldPacks, trimNumber, unitPrice, type SaleUnit } from "@/lib/packSelling";
 import { MedicineCatalog } from "@/components/pharmacist/MedicineCatalog";
 import { PharmacistApprovalsSection } from "@/components/pharmacist/PharmacistApprovalsSection";
 import { getPharmacistPageMeta, PHARMACIST_NAV, type PharmacistSectionKey } from "@/components/pharmacist/navigation";
@@ -209,6 +209,10 @@ export default function PharmacistView() {
     const waiting = pendingSales.filter((sale) => sale.status === "awaiting_manager").length;
     if (waiting) {
       list.push({ id: `waiting-${waiting}`, title: `${waiting} sale${waiting === 1 ? "" : "s"} waiting for the manager`, description: "Stock is untouched until they respond.", tone: "amber", icon: BellRing, target: "approvals" });
+    }
+    const critical = medicines.filter((m) => isCritical(m));
+    if (critical.length) {
+      list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "register" });
     }
     const low = medicines.filter((m) => Number(m.quantity) > 0 && Number(m.quantity) <= 5).length;
     if (low) {

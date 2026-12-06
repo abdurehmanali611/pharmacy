@@ -1,6 +1,6 @@
 "use client";
 
-import { soldPacks, trimNumber } from "@/lib/packSelling";
+import { isCritical, soldPacks, trimNumber } from "@/lib/packSelling";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseISO } from "date-fns";
 import { AlertTriangle, BadgeDollarSign, ClipboardCheck, HandCoins, Hourglass, Package, TimerOff, TrendingUp } from "lucide-react";
@@ -118,6 +118,8 @@ export default function ManagerView() {
       pack_size: 1,
       loose_unit: "",
       loose_price: null,
+      critical_amount: null,
+      critical_unit: "pack",
       batch_number: "",
       expiry_date: null,
       description: "",
@@ -306,6 +308,8 @@ export default function ManagerView() {
       pack_size: Number(medicine.pack_size ?? 1),
       loose_unit: medicine.loose_unit ?? "",
       loose_price: medicine.loose_price != null && medicine.loose_price !== "" ? Number(medicine.loose_price) : null,
+      critical_amount: medicine.critical_amount ?? null,
+      critical_unit: medicine.critical_unit ?? "pack",
       paid_amount: Number(medicine.paid_amount ?? Number(medicine.quantity) * Number(medicine.cost)),
       batch_number: medicine.batch_number ?? "",
       expiry_date: medicine.expiry_date ? parseISO(medicine.expiry_date) : null,
@@ -498,6 +502,10 @@ export default function ManagerView() {
     }).length;
     if (soon) {
       list.push({ id: `soon-${soon}`, title: `${soon} item${soon === 1 ? "" : "s"} expire within a month`, description: "Check the expiry watch in Reports.", tone: "amber", icon: Hourglass, target: "Report" });
+    }
+    const critical = allMedicines.filter((m) => isCritical(m));
+    if (critical.length) {
+      list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "medicines" });
     }
     const low = allMedicines.filter((m) => toNumber(m.quantity) <= 5).length;
     if (low) {
