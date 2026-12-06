@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isCritical } from "@/lib/packSelling";
 import { ChevronRight, Package, Pill, ExternalLink } from "lucide-react";
 import Image from "next/image";
 
@@ -207,7 +208,7 @@ export function SupplierMedicinesHoverDetail({
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
             {medicines.map((medicine, idx) => {
               const qty = Number(medicine.quantity || 0);
-              const isUrgent = qty <= 5;
+              const isUrgent = qty <= 0 || isCritical(medicine);
               return (
                 <div
                   key={medicine.id || idx}

@@ -1,5 +1,5 @@
 import type { MedicineData } from "@/lib/actions";
-import { pluralWord, unitLabel } from "@/lib/medicineUnits";
+import { MEDICINE_UNIT_OPTIONS, pluralWord, unitLabel } from "@/lib/medicineUnits";
 
 /** A sale line counts whole packs (strips, boxes...) or loose units (tablets...). */
 export type SaleUnit = "pack" | "loose";
@@ -68,11 +68,31 @@ export const soldPacks = (p: { quantity: number | string; pack_quantity?: number
 /** Up to two decimals, no trailing zeros: 3, 0.3, 12.5. */
 export const trimNumber = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+/** Every unit name in one list: the medicine units, then any loose unit not already in it. */
+export const ALL_UNIT_OPTIONS = (() => {
+  const base = MEDICINE_UNIT_OPTIONS.filter((o) => o.value !== "other");
+  const seen = new Set(base.map((o) => o.value as string));
+  const extra = LOOSE_UNIT_OPTIONS.filter((o) => !seen.has(o.value)).map((o) => ({ value: o.value as string, label: o.label as string }));
+  return [...base.map((o) => ({ value: o.value as string, label: o.label })), ...extra];
+})();
+
+const unitName = (value: string) => {
+  const found = ALL_UNIT_OPTIONS.find((o) => o.value === value);
+  return found ? found.label.replace(/\s*\(.*\)\s*$/, "").toLowerCase() : value;
+};
+
+/** True when the critical level counts loose units (tablets...) rather than whole packs. */
+function criticalIsLoose(m: MedicineData): boolean {
+  if (!isSplittable(m)) return false;
+  const unit = (m.critical_unit || "").toLowerCase();
+  return unit === "loose" || (unit !== "" && unit === looseName(m));
+}
+
 /** Stock on hand counted in the unit the critical level is set in. */
 export function stockInCriticalUnit(m: MedicineData): number {
   const packs = Number(m.quantity || 0);
   const loose = Number(m.loose_stock || 0);
-  if (m.critical_unit === "loose" && isSplittable(m)) return packs * packSize(m) + loose;
+  if (criticalIsLoose(m)) return packs * packSize(m) + loose;
   return isSplittable(m) ? packs + loose / packSize(m) : packs;
 }
 
@@ -85,6 +105,13 @@ export function isCritical(m: MedicineData): boolean {
 /** "5 packets" / "30 tablets": the critical level in words. */
 export function criticalText(m: MedicineData): string {
   const amount = Number(m.critical_amount ?? 0);
-  const word = m.critical_unit === "loose" && isSplittable(m) ? looseName(m) : packName(m);
+  const chosen = (m.critical_unit || "").toLowerCase();
+  const word = criticalIsLoose(m) ? looseName(m) : chosen && chosen !== "pack" ? unitName(chosen) : packName(m);
   return `${amount} ${plural(word, amount)}`;
+}
+
+/** Stock status from facts only: nothing left, at the manager's critical level, or fine. */
+export function stockStatus(m: MedicineData): "out" | "critical" | "ok" {
+  if (!hasStock(m)) return "out";
+  return isCritical(m) ? "critical" : "ok";
 }

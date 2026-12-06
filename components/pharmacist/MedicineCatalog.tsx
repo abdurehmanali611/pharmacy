@@ -55,15 +55,13 @@ import { Input } from "@/components/ui/input";
 import { DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { hasStock, isCritical, isSplittable, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
+import { hasStock, isCritical, isSplittable, stockStatus, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
 import { SaleUnitToggle } from "@/components/pharmacist/SaleUnitToggle";
 import { QuantityStepper } from "@/components/pharmacist/QuantityStepper";
 import type { DiscountRuleData, MedicineData } from "@/lib/actions";
 
-function getStockTone(quantity: number) {
-  if (quantity <= 5) return "destructive";
-  if (quantity <= 20) return "secondary";
-  return "outline";
+function getStockTone(medicine: MedicineData) {
+  return stockStatus(medicine) === "ok" ? "outline" : "destructive";
 }
 
 function categoryLabel(value?: string) {
@@ -533,7 +531,7 @@ export function MedicineCatalog({
                   Critical
                 </Badge>
               ) : null}
-              <Badge variant={getStockTone(quantity)} className="whitespace-normal text-right leading-tight">
+              <Badge variant={getStockTone(medicine)} className="whitespace-normal text-right leading-tight">
                 {splittable ? stockText(medicine) : `${quantity} left`}
               </Badge>
             </div>

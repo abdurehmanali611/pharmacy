@@ -36,7 +36,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
-import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, stockText } from "@/lib/packSelling";
+import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, stockStatus, stockText } from "@/lib/packSelling";
 import { DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -48,13 +48,6 @@ const medicineEditControlClass =
 const medicineEditLabelClass = "text-xs font-semibold text-white/65";
 const medicineEditTextareaClass =
   "h-[13.5rem] min-h-[13.5rem] resize-none rounded-lg border-white/14 bg-[#120f3a] text-sm text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
-
-function getStockLevel(quantity: number) {
-  if (quantity <= 0) return "out";
-  if (quantity <= 5) return "critical";
-  if (quantity <= 20) return "low";
-  return "ok";
-}
 
 function getExpiryLevel(expiryDate?: string | null) {
   if (!expiryDate) return "none";
@@ -355,14 +348,8 @@ export function MedicineManagementSection({
                 <CriticalLevelPanel
                   amount={form.watch("critical_amount") != null ? String(form.watch("critical_amount")) : ""}
                   onAmountChange={(v) => form.setValue("critical_amount", v === "" ? null : Math.max(0, Math.floor(Number(v))), { shouldDirty: true })}
-                  unit={form.watch("critical_unit") ?? "pack"}
+                  unit={form.watch("critical_unit") || form.watch("unit") || "piece"}
                   onUnitChange={(v) => form.setValue("critical_unit", v, { shouldDirty: true })}
-                  packLabel={MEDICINE_UNIT_OPTIONS.find((o) => o.value === form.watch("unit"))?.label ?? "Piece (pc)"}
-                  looseLabel={
-                    splitOn && Number(form.watch("pack_size") ?? 1) > 1
-                      ? (LOOSE_UNIT_OPTIONS.find((o) => o.value === form.watch("loose_unit"))?.label ?? "Piece")
-                      : ""
-                  }
                   inputClassName={medicineEditControlClass}
                   labelClassName={medicineEditLabelClass}
                 />
@@ -600,38 +587,26 @@ export function MedicineManagementSection({
                         </TableCell>
                         <TableCell>
                           {(() => {
-                            const stockLevel = getStockLevel(Number(item.quantity));
-                            if (Number(item.quantity) === 0) {
-                              return (
-                                <div className="space-y-1">
+                            const status = stockStatus(item);
+                            return (
+                              <div className="space-y-1">
+                                {status === "out" ? (
                                   <Badge variant="destructive" className="font-bold tracking-[0.18em]">
                                     OUT
                                   </Badge>
-                                  <p className="text-xs font-bold text-red-300">0 units left</p>
-                                </div>
-                              );
-                            }
-                            return (
-                              <div className="space-y-1">
-                                <Badge
-                                  variant={
-                                    stockLevel === "critical"
-                                      ? "destructive"
-                                      : stockLevel === "low"
-                                        ? "secondary"
-                                        : "outline"
-                                  }
-                                  className={stockLevel === "ok" ? "font-bold" : "font-bold tracking-[0.18em]"}
-                                >
-                                  {stockLevel === "critical" ? "CRITICAL" : stockLevel === "low" ? "LOW" : "OK"}
-                                </Badge>
-                                <p className="text-xs font-semibold text-white/70">{isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}</p>
-                                {isCritical(item) ? (
-                                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-rose-300/45 bg-rose-400/18 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-rose-100">
-                                    <span className="size-1.5 animate-pulse rounded-full bg-rose-300" />
-                                    Critical
-                                  </span>
-                                ) : null}
+                                ) : status === "critical" ? (
+                                  <Badge variant="destructive" className="gap-1.5 font-bold tracking-[0.18em]">
+                                    <span className="size-1.5 animate-pulse rounded-full bg-white" />
+                                    CRITICAL
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="font-bold">
+                                    IN STOCK
+                                  </Badge>
+                                )}
+                                <p className={cn("text-xs font-semibold", status === "out" ? "text-red-300" : "text-white/70")}>
+                                  {status === "out" ? "0 left" : isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}
+                                </p>
                               </div>
                             );
                           })()}

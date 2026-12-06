@@ -34,7 +34,7 @@ import type { MedicineData, PurchaseData } from "@/lib/actions";
 import { formatCurrency } from "@/lib/format";
 import { creditDue, daysToExpiry, stockCostValue, toNumber } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
-import { soldPacks, trimNumber } from "@/lib/packSelling";
+import { hasStock, isCritical, soldPacks, trimNumber } from "@/lib/packSelling";
 
 export type HealthPeriod = {
   /** True for a single day: the chart then shows hours instead of days. */
@@ -149,8 +149,8 @@ export function PharmacyHealthOverview({
 
     // Health factors, each scored 0-100.
     const lines = medicines.length || 1;
-    const out = medicines.filter((m) => toNumber(m.quantity) <= 0).length;
-    const low = medicines.filter((m) => toNumber(m.quantity) > 0 && toNumber(m.quantity) <= 5).length;
+    const out = medicines.filter((m) => !hasStock(m)).length;
+    const low = medicines.filter((m) => hasStock(m) && isCritical(m)).length;
     const stocked = medicines.filter((m) => toNumber(m.quantity) > 0);
     const risky = stocked.filter((m) => {
       const d = daysToExpiry(m.expiry_date);
@@ -162,7 +162,7 @@ export function PharmacyHealthOverview({
     const factors = [
       { key: "growth", label: "Sales growth", detail: `${wow.revenue >= 0 ? "+" : ""}${wow.revenue.toFixed(1)}% later half vs earlier half`, score: clamp(55 + wow.revenue * 1.2), icon: Rocket, color: "#a855f7" },
       { key: "margin", label: "Profit margin", detail: `${margin.toFixed(1)}% in ${period.label}`, score: clamp(margin * 3.2), icon: Percent, color: "#22d3ee" },
-      { key: "stock", label: "Stock health", detail: `${out} out · ${low} low of ${medicines.length} lines`, score: clamp(100 - ((out + low * 0.5) / lines) * 160), icon: Layers, color: "#34d399" },
+      { key: "stock", label: "Stock health", detail: `${out} out · ${low} critical of ${medicines.length} lines`, score: clamp(100 - ((out + low * 0.5) / lines) * 160), icon: Layers, color: "#34d399" },
       { key: "expiry", label: "Expiry safety", detail: `${risky} item${risky === 1 ? "" : "s"} expire within 3 months`, score: clamp(100 - (risky / (stocked.length || 1)) * 180), icon: Hourglass, color: "#fbbf24" },
       { key: "credit", label: "Credit health", detail: `${formatCurrency(credit)} owed to suppliers`, score: clamp(100 - (stockValue > 0 ? (credit / stockValue) * 160 : 0)), icon: Wallet, color: "#f472b6" },
     ];

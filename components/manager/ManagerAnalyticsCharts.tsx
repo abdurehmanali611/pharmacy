@@ -59,7 +59,7 @@ export function ManagerAnalyticsCharts({
 }: {
   purchases: PurchaseData[];
   medicines: MedicineData[];
-  getStockLevel: (qty: number) => "out" | "critical" | "low" | "ok";
+  getStockLevel: (medicine: MedicineData) => "out" | "critical" | "ok";
   getExpiryLevel: (date?: string | null) => "expired" | "soon" | "ok" | "none";
 }) {
   const salesTrend = useMemo(() => {
@@ -86,9 +86,9 @@ export function ManagerAnalyticsCharts({
   }, [purchases]);
 
   const stockHealth = useMemo<StockHealthRow[]>(() => {
-    const counts = { out: 0, critical: 0, low: 0, ok: 0, expired: 0, soon: 0 };
+    const counts = { out: 0, critical: 0, ok: 0, expired: 0, soon: 0 };
     for (const med of medicines) {
-      const stock = getStockLevel(Number(med.quantity));
+      const stock = getStockLevel(med);
       counts[stock] += 1;
       const expiry = getExpiryLevel(med.expiry_date);
       if (expiry === "expired") counts.expired += 1;
@@ -96,7 +96,6 @@ export function ManagerAnalyticsCharts({
     }
     return [
       { name: "OK", count: counts.ok, fill: "#10d9a0" },
-      { name: "Low", count: counts.low, fill: "#38bdf8" },
       { name: "Critical", count: counts.critical, fill: "#f472b6" },
       { name: "Out", count: counts.out, fill: "#f87171" },
       { name: "Expiring", count: counts.soon, fill: "#a78bfa" },

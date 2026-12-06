@@ -14,7 +14,7 @@ export function ManagerCommandStrip({
 }: {
   medicines: MedicineData[];
   unpaidInvoices: InvoiceData[];
-  getStockLevel: (qty: number) => "out" | "critical" | "low" | "ok";
+  getStockLevel: (medicine: MedicineData) => "out" | "critical" | "ok";
   getExpiryLevel: (date?: string | null) => "expired" | "soon" | "ok" | "none";
 }) {
   let critical = 0;
@@ -22,7 +22,7 @@ export function ManagerCommandStrip({
   let expired = 0;
 
   for (const med of medicines) {
-    const stock = getStockLevel(Number(med.quantity));
+    const stock = getStockLevel(med);
     if (stock === "critical" || stock === "out") critical += 1;
     const expiry = getExpiryLevel(med.expiry_date);
     if (expiry === "soon") expiring += 1;

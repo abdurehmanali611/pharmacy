@@ -53,7 +53,7 @@ export const addMedicine = z.object({
     loose_unit: z.string().optional(),
     loose_price: z.number().nonnegative().nullable().optional(),
     critical_amount: z.number().int().nonnegative().nullable().optional(),
-    critical_unit: z.enum(["pack", "loose"]).optional(),
+    critical_unit: z.string().optional(),
     paid_amount: z.number().nonnegative("Paid amount cannot be negative").optional(),
     batch_number: z.string().min(2, "Please Enter Valid batch number"),
     expiry_date: z

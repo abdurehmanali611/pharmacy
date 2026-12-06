@@ -231,7 +231,7 @@ export interface MedicineData {
     loose_unit_price?: number | string | null;
     loose_stock?: number;
     critical_amount?: number | null;
-    critical_unit?: "pack" | "loose";
+    critical_unit?: string;
     batch_number: string;
     expiry_date?: string | null;
     description: string;
@@ -259,7 +259,7 @@ export interface addMedicine {
     loose_unit?: string;
     loose_price?: number | null;
     critical_amount?: number | null;
-    critical_unit?: "pack" | "loose";
+    critical_unit?: string;
     expiry_date?: string | Date | null;
     description: string;
     batch_number: string;

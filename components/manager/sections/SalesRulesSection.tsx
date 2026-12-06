@@ -41,7 +41,7 @@ import {
 } from "@/lib/actions";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isSplittable, looseName, packName, plural, stockText } from "@/lib/packSelling";
+import { isSplittable, looseName, packName, plural, stockStatus, stockText } from "@/lib/packSelling";
 
 type RuleLine = {
   id: string;
@@ -64,10 +64,8 @@ function categoryLabel(value?: string) {
   return DRUG_CATEGORIES.find((item) => item.value === value)?.name ?? "Uncategorized";
 }
 
-function getStockTone(quantity: number) {
-  if (quantity <= 5) return "destructive" as const;
-  if (quantity <= 20) return "secondary" as const;
-  return "outline" as const;
+function getStockTone(medicine: MedicineData) {
+  return stockStatus(medicine) === "ok" ? ("outline" as const) : ("destructive" as const);
 }
 
 function isExpired(medicine: MedicineData, today: string) {
@@ -563,7 +561,7 @@ export function SalesRulesSection({
                           {categoryLabel(medicine.category)}
                         </span>
                       </div>
-                      <Badge variant={getStockTone(quantity)} className="shrink-0">
+                      <Badge variant={getStockTone(medicine)} className="shrink-0">
                         {quantity} left
                       </Badge>
                     </div>

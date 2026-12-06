@@ -93,7 +93,7 @@ export default function PharmacistView() {
   const inventorySummary = useMemo(() => ({
     medicineCount: medicines.filter((item) => hasStock(item)).length,
     totalUnits: medicines.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
-    lowStockCount: medicines.filter((item) => Number(item.quantity) > 0 && Number(item.quantity) <= 5).length,
+    criticalCount: medicines.filter((item) => isCritical(item)).length,
   }), [medicines]);
 
   const loadData = async () => {
@@ -214,10 +214,6 @@ export default function PharmacistView() {
     if (critical.length) {
       list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "register" });
     }
-    const low = medicines.filter((m) => Number(m.quantity) > 0 && Number(m.quantity) <= 5).length;
-    if (low) {
-      list.push({ id: `low-${low}`, title: `${low} item${low === 1 ? "" : "s"} running low`, description: "At or below 5 units on the shelf.", tone: "cyan", icon: AlertTriangle, target: "register" });
-    }
     return list;
   })();
 
@@ -285,12 +281,12 @@ export default function PharmacistView() {
                   <div className="rounded-2xl border border-amber-300/15 bg-amber-400/5 p-3 sm:p-3.5">
                     <div className="flex items-center gap-1.5 text-amber-100/70">
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
-                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Low stock</span>
+                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Critical</span>
                     </div>
                     <p className="mt-2 font-display text-xl font-semibold tabular-nums text-amber-100 sm:text-2xl">
-                      {inventorySummary.lowStockCount}
+                      {inventorySummary.criticalCount}
                     </p>
-                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">at or below 5</p>
+                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">at critical level</p>
                   </div>
                 </div>
               </div>

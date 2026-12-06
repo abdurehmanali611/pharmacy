@@ -54,7 +54,7 @@ import {
   type ExpiryTone,
 } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
-import { soldPacks, trimNumber } from "@/lib/packSelling";
+import { soldPacks, stockStatus, trimNumber } from "@/lib/packSelling";
 
 const purchaseColumns: ColumnDef<PurchaseData>[] = [
   { accessorKey: "medicine_name", header: "Medicine" },
@@ -293,12 +293,7 @@ export function ManagerReportSection({
     if (tone === "red") return "soon" as const;
     return "ok" as const;
   };
-  const getStockLevel = (quantity: number) => {
-    if (quantity <= 0) return "out" as const;
-    if (quantity <= 5) return "critical" as const;
-    if (quantity <= 20) return "low" as const;
-    return "ok" as const;
-  };
+  const getStockLevel = (medicine: MedicineData) => stockStatus(medicine);
 
   const [reportMode, setReportMode] = useState<ReportPeriod>("daily");
   const [reportDay, setReportDay] = useState(() => new Date().toISOString().slice(0, 10));

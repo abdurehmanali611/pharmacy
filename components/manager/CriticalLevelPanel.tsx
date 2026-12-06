@@ -4,43 +4,37 @@ import { BellRing } from "lucide-react";
 
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
-import { plural } from "@/lib/packSelling";
+import { ALL_UNIT_OPTIONS, plural } from "@/lib/packSelling";
 import { cn } from "@/lib/utils";
 
 /**
  * Critical level: the amount at (or below) which a medicine is flagged as critical, and the unit
- * that amount is counted in. Presentational: the form that owns it keeps the values.
+ * that amount is counted in. The unit list holds every medicine unit and every loose unit.
+ * Presentational: the form that owns it keeps the values.
  */
 export function CriticalLevelPanel({
   amount,
   onAmountChange,
   unit,
   onUnitChange,
-  packLabel,
-  looseLabel,
   inputClassName,
   labelClassName,
   disabled = false,
 }: {
   amount: string;
   onAmountChange: (value: string) => void;
-  unit: "pack" | "loose";
-  onUnitChange: (value: "pack" | "loose") => void;
-  /** Display name of the pack unit, e.g. "Packet (pkt)". */
-  packLabel: string;
-  /** Display name of the loose unit, e.g. "Tablet"; empty when the medicine is not sold loose. */
-  looseLabel: string;
+  /** Unit value to show as chosen (the medicine's own unit when none was picked). */
+  unit: string;
+  onUnitChange: (value: string) => void;
   inputClassName?: string;
   labelClassName?: string;
   disabled?: boolean;
 }) {
   const label = labelClassName ?? "mb-1.5 text-[11px] font-semibold text-white/70";
   const control = inputClassName ?? "h-10 border-white/10 bg-white/4 text-sm";
-  const options = [{ value: "pack", label: packLabel }, ...(looseLabel ? [{ value: "loose", label: looseLabel }] : [])];
-  const active = unit === "loose" && looseLabel ? "loose" : "pack";
   const n = Number(amount);
-  const wordSource = active === "loose" ? looseLabel : packLabel;
-  const word = wordSource.replace(/\s*\(.*\)\s*$/, "").toLowerCase();
+  const chosen = ALL_UNIT_OPTIONS.find((o) => o.value === unit);
+  const word = (chosen?.label ?? unit ?? "").replace(/\s*\(.*\)\s*$/, "").toLowerCase();
 
   return (
     <div
@@ -82,9 +76,9 @@ export function CriticalLevelPanel({
         <div>
           <p className={label}>Counted in</p>
           <Combobox
-            value={active}
-            onChange={(v) => onUnitChange(v === "loose" ? "loose" : "pack")}
-            options={options}
+            value={unit}
+            onChange={onUnitChange}
+            options={ALL_UNIT_OPTIONS}
             placeholder="Choose a unit"
             searchPlaceholder="Search units…"
             disabled={disabled}

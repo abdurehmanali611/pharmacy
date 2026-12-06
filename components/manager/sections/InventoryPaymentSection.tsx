@@ -42,6 +42,7 @@ import {
   type MovementRow,
 } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
+import { isCritical } from "@/lib/packSelling";
 
 export type InventoryMode = "all" | "credit" | "paid";
 
@@ -667,7 +668,7 @@ export function InventoryPaymentSection({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <p className={cn("font-bold tabular-nums", row.inStock <= 0 ? "text-rose-300" : row.inStock <= 5 ? "text-amber-200" : "text-emerald-200")}>
+                        <p className={cn("font-bold tabular-nums", row.inStock <= 0 ? "text-rose-300" : isCritical(row.medicine) ? "text-rose-200" : "text-emerald-200")}>
                           {row.inStock}
                         </p>
                         {row.lost ? <p className="text-[11px] text-amber-200/80">{row.lost} lost</p> : null}

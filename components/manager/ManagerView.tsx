@@ -1,6 +1,6 @@
 "use client";
 
-import { isCritical, soldPacks, trimNumber } from "@/lib/packSelling";
+import { hasStock, isCritical, soldPacks, trimNumber } from "@/lib/packSelling";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseISO } from "date-fns";
 import { AlertTriangle, BadgeDollarSign, ClipboardCheck, HandCoins, Hourglass, Package, TimerOff, TrendingUp } from "lucide-react";
@@ -119,7 +119,7 @@ export default function ManagerView() {
       loose_unit: "",
       loose_price: null,
       critical_amount: null,
-      critical_unit: "pack",
+      critical_unit: "",
       batch_number: "",
       expiry_date: null,
       description: "",
@@ -309,7 +309,7 @@ export default function ManagerView() {
       loose_unit: medicine.loose_unit ?? "",
       loose_price: medicine.loose_price != null && medicine.loose_price !== "" ? Number(medicine.loose_price) : null,
       critical_amount: medicine.critical_amount ?? null,
-      critical_unit: medicine.critical_unit ?? "pack",
+      critical_unit: medicine.critical_unit ?? "",
       paid_amount: Number(medicine.paid_amount ?? Number(medicine.quantity) * Number(medicine.cost)),
       batch_number: medicine.batch_number ?? "",
       expiry_date: medicine.expiry_date ? parseISO(medicine.expiry_date) : null,
@@ -507,9 +507,9 @@ export default function ManagerView() {
     if (critical.length) {
       list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "medicines" });
     }
-    const low = allMedicines.filter((m) => toNumber(m.quantity) <= 5).length;
-    if (low) {
-      list.push({ id: `low-${low}`, title: `${low} item${low === 1 ? "" : "s"} low or out of stock`, description: "Reorder soon to avoid missed sales.", tone: "cyan", icon: AlertTriangle, target: "medicines" });
+    const out = allMedicines.filter((m) => !hasStock(m)).length;
+    if (out) {
+      list.push({ id: `out-${out}`, title: `${out} item${out === 1 ? "" : "s"} out of stock`, description: "Reorder to avoid missed sales.", tone: "cyan", icon: AlertTriangle, target: "medicines" });
     }
     const credit = allMedicines.filter((m) => creditDue(m) > 0.01);
     if (credit.length) {
