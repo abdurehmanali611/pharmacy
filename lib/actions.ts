@@ -579,13 +579,36 @@ export async function fetchStockLosses() {
   }
 }
 
+export type StockOutData = {
+  id: number;
+  medicine_id: number | null;
+  medicine_name: string;
+  batch_number: string;
+  unit: string;
+  quantity: number;
+  note: string;
+  created_by_name: string;
+  created_at: string;
+};
+
+export async function fetchStockOuts() {
+  try {
+    const response = await api.get("/medicines/stock_outs/");
+    return unwrapResults<StockOutData>(response.data);
+  } catch (error: any) {
+    toast.error(getApiErrorMessage(error, "Failed to fetch stocked out items"));
+    return [] as StockOutData[];
+  }
+}
+
 export async function stockOutMedicines(
   items: { medicine_id: number; quantity: number }[],
   setLoading: (loading: boolean) => void,
+  note = "",
 ) {
   try {
     setLoading(true);
-    const response = await api.post("/medicines/stock_out/", { items });
+    const response = await api.post("/medicines/stock_out/", { items, note });
     toast.success(response.data?.detail ?? "Stocked out");
     return response.data;
   } catch (error: any) {

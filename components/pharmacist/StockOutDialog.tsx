@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { stockOutMedicines, type MedicineData } from "@/lib/actions";
 import { packName, plural, readyPacks, storePacks } from "@/lib/packSelling";
 import { cn } from "@/lib/utils";
@@ -30,11 +31,13 @@ export function StockOutDialog({
 }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState("");
   const list = medicines ?? [];
 
   // One medicine starts at 1; a longer list starts empty so nothing moves by accident.
   useEffect(() => {
     if (!medicines) return;
+    setNote("");
     setQuantities(Object.fromEntries(medicines.map((m) => [String(m.id), medicines.length === 1 ? 1 : 0])));
   }, [medicines]);
 
@@ -44,7 +47,7 @@ export function StockOutDialog({
 
   const submit = async () => {
     if (!chosen.length) return;
-    const result = await stockOutMedicines(chosen, setSaving);
+    const result = await stockOutMedicines(chosen, setSaving, note.trim());
     if (result) {
       onClose();
       await onSuccess();
@@ -137,6 +140,15 @@ export function StockOutDialog({
               </div>
             );
           })}
+          <Input
+            value={note}
+            maxLength={500}
+            disabled={saving}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Note (optional), e.g. morning shelf refill"
+            aria-label="Stock out note"
+            className="h-10 border-white/14 bg-[#120f3a] text-white"
+          />
         </div>
 
         <DialogFooter className="border-t border-white/10 px-5 py-3.5">

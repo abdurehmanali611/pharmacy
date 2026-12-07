@@ -9,8 +9,10 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/chrome/AppShell";
 import type { HeaderStat } from "@/components/chrome/AppShell";
 import type { AppNotification } from "@/components/chrome/HeaderActions";
-import { hasStock, isCritical, soldPacks, trimNumber, unitPrice, type SaleUnit } from "@/lib/packSelling";
+import { isCritical, isSellable, readyPacks, soldPacks, trimNumber, unitPrice, type SaleUnit } from "@/lib/packSelling";
+import { InventorySection } from "@/components/pharmacist/InventorySection";
 import { MedicineCatalog } from "@/components/pharmacist/MedicineCatalog";
+import { StockedOutSection } from "@/components/pharmacist/StockedOutSection";
 import { PharmacistApprovalsSection } from "@/components/pharmacist/PharmacistApprovalsSection";
 import { getPharmacistPageMeta, PHARMACIST_NAV, type PharmacistSectionKey } from "@/components/pharmacist/navigation";
 import { Button } from "@/components/ui/button";
@@ -26,10 +28,11 @@ import {
   fetchPendingSales,
   fetchPurchase,
   fetchQuantitySaleRules,
+  fetchStockOuts,
   Logout,
 } from "@/lib/actions";
 import { formatCurrency } from "@/lib/format";
-import type { DiscountRuleData, MedicineData, PendingSaleData, PurchaseData } from "@/lib/actions";
+import type { DiscountRuleData, MedicineData, PendingSaleData, PurchaseData, StockOutData } from "@/lib/actions";
 import type { MedicineSaleRuleHint } from "@/components/pharmacist/MedicineCatalog";
 
 const purchaseColumns: ColumnDef<PurchaseData>[] = [
@@ -62,9 +65,10 @@ export default function PharmacistView() {
   const [pharmacy, setPharmacy] = useState("");
   const [logo, setLogo] = useState("");
   const [agentName, setAgentName] = useState("");
-  const [selected, setSelected] = useState<PharmacistSectionKey>("register");
+  const [selected, setSelected] = useState<PharmacistSectionKey>("dispenser");
   const [medicines, setMedicines] = useState<MedicineData[]>([]);
   const [sales, setSales] = useState<PurchaseData[]>([]);
+  const [stockOuts, setStockOuts] = useState<StockOutData[]>([]);
   const [pendingSales, setPendingSales] = useState<PendingSaleData[]>([]);
   const [discountRules, setDiscountRules] = useState<DiscountRuleData[]>([]);
   const [saleRulesByMedicineId, setSaleRulesByMedicineId] = useState<
@@ -91,8 +95,8 @@ export default function PharmacistView() {
   }, [filteredSales]);
 
   const inventorySummary = useMemo(() => ({
-    medicineCount: medicines.filter((item) => hasStock(item)).length,
-    totalUnits: medicines.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+    medicineCount: medicines.filter((item) => isSellable(item)).length,
+    totalUnits: medicines.reduce((sum, item) => sum + readyPacks(item), 0),
     criticalCount: medicines.filter((item) => isCritical(item)).length,
   }), [medicines]);
 
@@ -106,6 +110,7 @@ export default function PharmacistView() {
         quantityRules,
         approvalRequired,
         discountRuleData,
+        stockOutData,
       ] = await Promise.all([
         fetchMedicine(),
         fetchPurchase(),
@@ -113,7 +118,9 @@ export default function PharmacistView() {
         fetchQuantitySaleRules(),
         fetchApprovalRequiredMedicines(),
         fetchDiscountRules(),
+        fetchStockOuts(),
       ]);
+      setStockOuts(stockOutData ?? []);
       setMedicines(medicineData ?? []);
       setSales(purchaseData ?? []);
       setPendingSales(pendingSaleData ?? []);
@@ -212,7 +219,7 @@ export default function PharmacistView() {
     }
     const critical = medicines.filter((m) => isCritical(m));
     if (critical.length) {
-      list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "register" });
+      list.push({ id: `critical-${critical.map((m) => m.id).join(",")}`, title: `${critical.length} item${critical.length === 1 ? "" : "s"} at critical level`, description: critical.slice(0, 3).map((m) => m.name).join(", ") + (critical.length > 3 ? "…" : ""), tone: "rose", icon: AlertTriangle, target: "inventory" });
     }
     return list;
   })();
@@ -235,7 +242,7 @@ export default function PharmacistView() {
       onRefresh={loadData}
     >
       <div className="mx-auto max-w-7xl space-y-6 pb-8">
-        {selected === "register" ? (
+        {selected === "dispenser" ? (
           <>
             <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-apex-orange/22 bg-[linear-gradient(120deg,rgba(168,85,247,0.16),rgba(13,11,43,0.94)_44%,rgba(30,64,175,0.16))] p-5 shadow-[0_24px_70px_-48px_rgba(168,85,247,0.55)] sm:p-6">
               <div aria-hidden className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full bg-apex-orange/10 blur-3xl" />
@@ -261,7 +268,7 @@ export default function PharmacistView() {
                   <div className="rounded-2xl border border-white/10 bg-[#06051a]/45 p-3 sm:p-3.5">
                     <div className="flex items-center gap-1.5 text-white/55">
                       <PackageCheck className="h-3.5 w-3.5 text-emerald-300" />
-                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">In stock</span>
+                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Ready</span>
                     </div>
                     <p className="mt-2 font-display text-xl font-semibold tabular-nums text-white sm:text-2xl">
                       {inventorySummary.medicineCount}
@@ -271,12 +278,12 @@ export default function PharmacistView() {
                   <div className="rounded-2xl border border-white/10 bg-[#06051a]/45 p-3 sm:p-3.5">
                     <div className="flex items-center gap-1.5 text-white/55">
                       <Boxes className="h-3.5 w-3.5 text-sky-200" />
-                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">On hand</span>
+                      <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Packs</span>
                     </div>
                     <p className="mt-2 font-display text-xl font-semibold tabular-nums text-white sm:text-2xl">
                       {inventorySummary.totalUnits.toLocaleString()}
                     </p>
-                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">total units</p>
+                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">ready to sell</p>
                   </div>
                   <div className="rounded-2xl border border-amber-300/15 bg-amber-400/5 p-3 sm:p-3.5">
                     <div className="flex items-center gap-1.5 text-amber-100/70">
@@ -297,14 +304,20 @@ export default function PharmacistView() {
               onSelectCategory={setSelectedCategory}
               loading={loading}
               onOrder={handleSubmitOrder}
-              onStockedOut={loadData}
+              onGoToInventory={() => setSelected("inventory")}
               discountRules={discountRules}
               saleRulesByMedicineId={saleRulesByMedicineId}
             />
           </>
         ) : null}
 
-        {selected === "sales" ? (
+        {selected === "inventory" ? (
+          <InventorySection medicines={medicines} loading={loading || salesLoading} onChanged={loadData} />
+        ) : null}
+
+        {selected === "stocked_out" ? <StockedOutSection records={stockOuts} medicines={medicines} /> : null}
+
+        {selected === "sold" ? (
           <div className="space-y-6">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -312,7 +325,7 @@ export default function PharmacistView() {
                   Pharmacist · Performance
                 </p>
                 <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                  Sales at a glance
+                  Sold at a glance
                 </h2>
               </div>
               <p className="text-sm text-white/55">

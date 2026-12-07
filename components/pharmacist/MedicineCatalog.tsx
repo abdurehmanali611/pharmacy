@@ -6,7 +6,6 @@ import {
   Clock3,
   LayoutGrid,
   Package,
-  PackageOpen,
   Pill,
   Percent,
   Plus,
@@ -20,7 +19,6 @@ import Image from "next/image";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 
-import { StockOutDialog } from "@/components/pharmacist/StockOutDialog";
 import { DosageTag } from "@/components/DosageTag";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,7 +56,7 @@ import { Input } from "@/components/ui/input";
 import { DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { defaultSaleUnit, hasStock, isCritical, isSellable, readyPacks, storePacks, isSplittable, stockStatus, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
+import { defaultSaleUnit, isCritical, isSellable, readyPacks, storePacks, isSplittable, stockStatus, looseName, maxQuantity, packName, plural, stockText, unitPrice, unitWord, type SaleUnit } from "@/lib/packSelling";
 import { SaleUnitToggle } from "@/components/pharmacist/SaleUnitToggle";
 import { QuantityStepper } from "@/components/pharmacist/QuantityStepper";
 import type { DiscountRuleData, MedicineData } from "@/lib/actions";
@@ -115,7 +113,7 @@ export function MedicineCatalog({
   onOrder,
   saleRulesByMedicineId = {},
   discountRules = NO_DISCOUNT_RULES,
-  onStockedOut,
+  onGoToInventory,
 }: {
   medicines: MedicineData[];
   selectedCategory: string;
@@ -127,7 +125,7 @@ export function MedicineCatalog({
   ) => Promise<boolean>;
   saleRulesByMedicineId?: Record<string, MedicineSaleRuleHint>;
   discountRules?: DiscountRuleData[];
-  onStockedOut: () => void | Promise<void>;
+  onGoToInventory: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Record<string, number>>({});
@@ -139,12 +137,10 @@ export function MedicineCatalog({
   const [priorityIntent, setPriorityIntent] = useState<PriorityIntent | null>(null);
   const [priorityWarningOpen, setPriorityWarningOpen] = useState(false);
   const [acknowledgedPriority, setAcknowledgedPriority] = useState<Record<string, true>>({});
-  const [stockOutList, setStockOutList] = useState<MedicineData[] | null>(null);
-  const [shelf, setShelf] = useState<"all" | "ready" | "store">("all");
   const today = format(new Date(), "yyyy-MM-dd");
 
   const availableMedicines = useMemo(
-    () => medicines.filter((medicine) => hasStock(medicine)),
+    () => medicines.filter((medicine) => isSellable(medicine)),
     [medicines],
   );
 
@@ -177,14 +173,12 @@ export function MedicineCatalog({
     return availableMedicines.filter((medicine) => {
       const categoryOk = selectedCategory === "all" || medicine.category === selectedCategory;
       if (!categoryOk) return false;
-      if (shelf === "ready" && !isSellable(medicine)) return false;
-      if (shelf === "store" && storePacks(medicine) === 0) return false;
       if (!query) return true;
       return [medicine.name, medicine.supplier_name, medicine.batch_number, categoryLabel(medicine.category)]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(query));
     });
-  }, [availableMedicines, selectedCategory, search, shelf]);
+  }, [availableMedicines, selectedCategory, search]);
 
   const allMedicineGroups = useMemo(() => {
     const groups = new Map<string, MedicineData[]>();
@@ -212,12 +206,10 @@ export function MedicineCatalog({
       const allEntries = allMedicineGroups.find((group) => group.key === key)?.entries;
       return {
         key,
-        entries: (allEntries ?? entries.sort(compareExpiry)).filter(
-          (item) => shelf === "all" || (shelf === "ready" ? isSellable(item) : storePacks(item) > 0),
-        ),
+        entries: allEntries ?? entries.sort(compareExpiry),
       };
     });
-  }, [allMedicineGroups, filteredMedicines, shelf]);
+  }, [allMedicineGroups, filteredMedicines]);
 
   const preferredBatchByName = useMemo(() => {
     const preferred = new Map<string, MedicineData>();
@@ -471,7 +463,6 @@ export function MedicineCatalog({
   );
 
   const renderMedicineCard = (medicine: MedicineData) => {
-    const quantity = Number(medicine.quantity);
     const isSelected = selectedIds[medicine.id] != null;
     const selectedQuantity = selectedIds[medicine.id] ?? 1;
     const cardUnit: SaleUnit = selectedUnits[medicine.id] ?? "pack";
@@ -479,7 +470,6 @@ export function MedicineCatalog({
     const cardMax = maxQuantity(medicine, cardUnit);
     const lineTotal = selectedQuantity * unitPrice(medicine, cardUnit);
     const expired = isExpired(medicine, today);
-    const sellable = isSellable(medicine);
     const ready = readyPacks(medicine);
     const inStore = storePacks(medicine);
     const laterExpiry = isLaterExpiryBatch(medicine);
@@ -512,19 +502,11 @@ export function MedicineCatalog({
       >
         <CardContent
           className={cn("flex-1 space-y-2.5 p-3", !expired && "cursor-pointer")}
-          title={expired ? undefined : sellable ? "Click to order this medicine" : "Stock out first, then you can sell it"}
+          title={expired ? undefined : "Click to order this medicine"}
           onClick={(event) => {
             // Controls inside the card (batch stepper, unit toggle...) keep their own behaviour.
             if ((event.target as HTMLElement).closest("button,input,label,a,select,[role=radio],[role=checkbox],[role=switch]")) return;
             if (loading || expired) return;
-            if (!hasStock(medicine)) {
-              toast.error(`${medicine.name} is out of stock.`);
-              return;
-            }
-            if (!sellable) {
-              setStockOutList([medicine]);
-              return;
-            }
             handleSingleOrder(medicine);
           }}
         >
@@ -567,7 +549,9 @@ export function MedicineCatalog({
                 </Badge>
               ) : null}
               <Badge variant={getStockTone(medicine)} className="whitespace-normal text-right leading-tight">
-                {splittable ? stockText(medicine) : `${quantity} left`}
+                {splittable
+                  ? stockText({ ...medicine, quantity: ready })
+                  : `${ready} ready`}
               </Badge>
             </div>
           </div>
@@ -633,31 +617,9 @@ export function MedicineCatalog({
             ) : null}
           </div>
 
-          {expired ? null : (
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div
-                className={cn(
-                  "rounded-xl border px-2 py-1.5",
-                  sellable ? "border-emerald-300/35 bg-emerald-400/10" : "border-white/10 bg-white/[0.03]",
-                )}
-              >
-                <p className="text-[0.55rem] font-bold uppercase tracking-[0.16em] text-white/50">Ready to sell</p>
-                <p className={cn("text-sm font-bold tabular-nums", sellable ? "text-emerald-200" : "text-white/40")}>
-                  {ready}
-                  {splittable && Number(medicine.loose_stock || 0) > 0 ? ` + ${medicine.loose_stock} ${plural(looseName(medicine), Number(medicine.loose_stock))}` : ""}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  "rounded-xl border px-2 py-1.5",
-                  inStore > 0 ? "border-amber-300/30 bg-amber-400/8" : "border-white/10 bg-white/[0.03]",
-                )}
-              >
-                <p className="text-[0.55rem] font-bold uppercase tracking-[0.16em] text-white/50">In store</p>
-                <p className={cn("text-sm font-bold tabular-nums", inStore > 0 ? "text-amber-200" : "text-white/40")}>{inStore}</p>
-              </div>
-            </div>
-          )}
+          {inStore > 0 && !expired ? (
+            <p className="text-xs text-white/45">{inStore} more in store</p>
+          ) : null}
 
           {isSelected && splittable ? (
             <SaleUnitToggle medicine={medicine} value={cardUnit} onChange={(unit) => setSelectionUnit(medicine, unit)} compact />
@@ -686,38 +648,11 @@ export function MedicineCatalog({
           >
             <Checkbox
               checked={isSelected}
-              disabled={expired || !sellable}
+              disabled={expired}
               onCheckedChange={(checked) => toggleSelected(medicine, checked === true)}
             />
             Batch
           </label>
-          <div className="flex items-center gap-1.5">
-          {!expired && inStore > 0 && sellable ? (
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="outline"
-              className="border-emerald-300/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20 hover:text-white"
-              disabled={loading}
-              onClick={() => setStockOutList([medicine])}
-              aria-label={`Stock out more ${medicine.name}`}
-              title="Stock out more from the store"
-            >
-              <PackageOpen className="h-3.5 w-3.5" />
-            </Button>
-          ) : null}
-          {!expired && !sellable ? (
-            <Button
-              type="button"
-              size="sm"
-              className="gap-1.5 bg-emerald-500 text-[#06231a] hover:bg-emerald-400"
-              disabled={loading}
-              onClick={() => setStockOutList([medicine])}
-            >
-              <PackageOpen className="h-3.5 w-3.5" />
-              Stock out
-            </Button>
-          ) : (
           <Button
             type="button"
             size="sm"
@@ -729,8 +664,6 @@ export function MedicineCatalog({
             <Plus className="h-3.5 w-3.5" />
             {expired ? "Expired" : "Order now"}
           </Button>
-          )}
-          </div>
         </CardFooter>
       </Card>
     );
@@ -760,13 +693,13 @@ export function MedicineCatalog({
           </div>
           <div className="space-y-1.5">
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-apex-orange-light/85">
-              Inventory · Order desk
+              Dispensary · Order desk
             </p>
             <CardTitle className="font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
-              Medicine catalog
+              Dispenser
             </CardTitle>
             <CardDescription className="max-w-2xl leading-relaxed text-white/60">
-              Search and filter, then order one medicine or batch several.
+              Stocked out medicines. Sell one, or batch several.
             </CardDescription>
           </div>
         </div>
@@ -803,67 +736,22 @@ export function MedicineCatalog({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="radiogroup" aria-label="Show medicines" className="inline-flex rounded-xl border border-white/12 bg-[#06051a]/65 p-1">
-            {([
-              ["all", "All", availableMedicines.length],
-              ["ready", "Ready to sell", availableMedicines.filter((m) => isSellable(m)).length],
-              ["store", "In store", availableMedicines.filter((m) => storePacks(m) > 0).length],
-            ] as const).map(([value, label, count]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={shelf === value}
-                onClick={() => setShelf(value)}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-bold transition",
-                  shelf === value ? "bg-[linear-gradient(135deg,rgba(168,85,247,0.55),rgba(236,72,153,0.4))] text-white" : "text-white/60 hover:text-white",
-                )}
-              >
-                {label} <span className="tabular-nums opacity-70">{count}</span>
-              </button>
-            ))}
-          </div>
-          {(() => {
-            const waiting = availableMedicines.filter((m) => !isExpired(m, today) && storePacks(m) > 0);
-            return waiting.length ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-1.5 border-emerald-300/35 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/20 hover:text-white"
-                disabled={loading}
-                onClick={() => {
-                  const shown = filteredMedicines.filter((m) => !isExpired(m, today) && storePacks(m) > 0);
-                  setStockOutList(shown.length ? shown : waiting);
-                }}
-              >
-                <PackageOpen className="size-4" />
-                Stock out from store
-              </Button>
-            ) : null;
-          })()}
-        </div>
-
-        {availableMedicines.length > 0 && !availableMedicines.some((m) => isSellable(m)) ? (
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-300/30 bg-emerald-400/8 p-3.5">
-            <PackageOpen className="mt-0.5 size-5 shrink-0 text-emerald-200" />
-            <p className="text-sm text-white/75">
-              <span className="font-bold text-white">Nothing is ready to sell yet.</span> Stock medicines out from the store, then take orders.
-            </p>
-          </div>
-        ) : null}
-
         {filteredMedicines.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/12 bg-white/3 py-16 text-center">
             <Package className="mb-3 h-10 w-10 text-white/25" />
-            <p className="font-medium text-white/85">No medicines match</p>
+            <p className="font-medium text-white/85">
+              {availableMedicines.length === 0 ? "Nothing is ready to sell yet" : "No medicines match"}
+            </p>
             <p className="mt-1 max-w-sm text-sm leading-relaxed text-white/55">
               {availableMedicines.length === 0
-                ? "Add stock in the medicine inventory to start selling."
+                ? "Stock medicines out from Inventory, then sell them here."
                 : "Try another category or clear your search."}
             </p>
+            {availableMedicines.length === 0 ? (
+              <Button type="button" className="mt-4 bg-emerald-500 text-[#06231a] hover:bg-emerald-400" onClick={onGoToInventory}>
+                Go to Inventory
+              </Button>
+            ) : null}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -886,7 +774,7 @@ export function MedicineCatalog({
                               {categoryLabel(entries[0].category)}
                             </span>
                             <span className="mt-1 block text-xs text-white/50">
-                              {entries.length} batches · {entries.reduce((sum, item) => sum + Number(item.quantity), 0)} units in stock
+                              {entries.length} batches · {entries.reduce((sum, item) => sum + readyPacks(item), 0)} ready to sell
                             </span>
                           </span>
                         </span>
@@ -1199,7 +1087,6 @@ export function MedicineCatalog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <StockOutDialog medicines={stockOutList} onClose={() => setStockOutList(null)} onSuccess={onStockedOut} />
     </Card>
   );
 }
