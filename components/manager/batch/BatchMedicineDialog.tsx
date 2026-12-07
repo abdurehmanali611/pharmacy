@@ -76,11 +76,13 @@ function FormGroup({
   icon: Icon,
   title,
   tone,
+  gridClassName,
   children,
 }: {
   icon: typeof Pill;
   title: string;
   tone: string;
+  gridClassName?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -90,7 +92,7 @@ function FormGroup({
         <Icon className="size-3.5" />
         {title}
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+      <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3", gridClassName)}>{children}</div>
     </fieldset>
   );
 }
@@ -276,32 +278,31 @@ export function BatchMedicineDialog({
                 </div>
 
                 <div className="space-y-3">
-                <FormGroup icon={Pill} title="Product" tone="text-violet-200">
-                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
-                    <div className="min-w-0 space-y-1">
-                      <label className="text-[11px] font-semibold text-white/70">Medicine Name</label>
-                      <Input
-                        placeholder="e.g. Paracetamol 500mg"
-                        value={line.name}
-                        onChange={(e) => updateLine(line.id, "name", e.target.value)}
-                        className="h-10 border-white/10 bg-white/4 text-sm"
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <label className="text-[11px] font-semibold text-white/70">Dosage</label>
-                      <Combobox
-                        value={line.dosage}
-                        onChange={(val) => updateLine(line.id, "dosage", val)}
-                        options={DOSAGE_OPTIONS}
-                        placeholder="Dosage"
-                        searchPlaceholder="Search dosage..."
-                        fullLabels
-                        className="h-10 border-white/10 bg-white/4 text-sm"
-                      />
-                    </div>
+                <FormGroup icon={Pill} title="Product" tone="text-violet-200" gridClassName="lg:grid-cols-6">
+                  <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-4">
+                    <label className="text-[11px] font-semibold text-white/70">Medicine Name</label>
+                    <Input
+                      placeholder="e.g. Amoxicillin + Clavulanic Acid 625mg"
+                      value={line.name}
+                      title={line.name || undefined}
+                      onChange={(e) => updateLine(line.id, "name", e.target.value)}
+                      className="h-11 border-white/14 bg-white/6 text-base font-semibold placeholder:font-normal"
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-2">
+                    <label className="text-[11px] font-semibold text-white/70">Dosage</label>
+                    <Combobox
+                      value={line.dosage}
+                      onChange={(val) => updateLine(line.id, "dosage", val)}
+                      options={DOSAGE_OPTIONS}
+                      placeholder="Select dosage"
+                      searchPlaceholder="Search dosage..."
+                      fullLabels
+                      className="h-11 border-white/10 bg-white/4 text-sm"
+                    />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1 lg:col-span-3">
                     <label className="text-[11px] font-semibold text-white/70">Category</label>
                     <Combobox
                       value={line.category}
@@ -313,7 +314,7 @@ export function BatchMedicineDialog({
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1 lg:col-span-3">
                     <label className="text-[11px] font-semibold text-white/70">Supplier</label>
                     <Combobox
                       value={line.supplier_id}

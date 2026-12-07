@@ -187,8 +187,9 @@ export function MedicineManagementSection({
               toast.error(`${first?.[0]?.replace(/_/g, " ") ?? "A field"}: ${String(first?.[1]?.message ?? "is not valid")}`);
             })}>
               <section className="space-y-5">
-                <div className="grid gap-3 md:grid-cols-3">
-                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-start gap-2">
+                {/* Row 1: name + dosage. Row 2: category + supplier. Then rows of three. */}
+                <div className="grid gap-3 md:grid-cols-6 md:[&>*]:col-span-2 md:[&>*:nth-child(1)]:col-span-4 md:[&>*:nth-child(3)]:col-span-3 md:[&>*:nth-child(4)]:col-span-3 [&>*]:min-w-0">
+                  <div>
                     <CustomFormField
                       name="name"
                       control={form.control}
@@ -198,6 +199,7 @@ export function MedicineManagementSection({
                       labelClassName={medicineEditLabelClass}
                       inputClassName={medicineEditControlClass}
                     />
+                  </div>
                     <div className="min-w-0 space-y-2">
                       <label htmlFor="medicine-dosage" className={medicineEditLabelClass}>Dosage</label>
                       <Controller
@@ -217,7 +219,6 @@ export function MedicineManagementSection({
                         )}
                       />
                     </div>
-                  </div>
                   <div className="space-y-2">
                     <label htmlFor="medicine-category" className={medicineEditLabelClass}>Category</label>
                     <Controller

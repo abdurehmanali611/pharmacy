@@ -550,10 +550,10 @@ export function MedicineCatalog({
           </div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <p className="truncate font-semibold text-white/90">{medicine.name}</p>
-                <DosageTag value={medicine.dosage} />
-              </div>
+              <p className="line-clamp-2 break-words font-semibold leading-snug text-white/90" title={medicine.name}>
+                {medicine.name}
+              </p>
+              <DosageTag value={medicine.dosage} />
               <span className="inline-flex items-center gap-1 text-xs text-white/60">
                 <Pill className="h-3.5 w-3.5" />
                 {categoryLabel(medicine.category)}
@@ -1098,7 +1098,7 @@ export function MedicineCatalog({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="truncate font-display text-base font-bold text-white">{medicine.name}</p>
+                            <p className="break-words font-display text-base font-bold leading-snug text-white">{medicine.name}</p>
                             <p className="mt-0.5 truncate text-xs text-white/50">
                               Batch {medicine.batch_number || "—"}
                               {medicine.expiry_date ? ` · Exp ${format(parseISO(medicine.expiry_date), "MMM d, yyyy")}` : ""}
