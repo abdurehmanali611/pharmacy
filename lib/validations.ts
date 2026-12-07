@@ -45,6 +45,7 @@ export const login = z.object({
 export const addMedicine = z.object({
     name: z.string().min(2, "Please Enter Valid medicine name"),
     category: z.string().min(1, "Please select a category"),
+    dosage: z.string().optional(),
     price: z.number().positive("Price must be a positive number"),
     cost: z.number().nonnegative("Cost must be a number"),
     quantity: z.number().int().nonnegative("Quantity cannot be negative"),

@@ -84,8 +84,11 @@ function PaymentClassificationFields({
 }: {
   form: UseFormReturn<z.infer<typeof addInvoice>>;
 }) {
+  // A credit invoice has no payment method yet; a paid one was settled by cash, bank or Telebirr.
+  const onCredit = form.watch("invoice_status") === "unpaid";
+
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className={cn("grid gap-3", onCredit ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
       <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3.5">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-apex-orange-light/80">
           Invoice type
@@ -128,7 +131,12 @@ function PaymentClassificationFields({
           render={({ field }) => (
             <RadioGroup
               value={field.value}
-              onValueChange={field.onChange}
+              onValueChange={(value) => {
+                field.onChange(value);
+                const method = form.getValues("invoice_payment_method");
+                if (value === "unpaid") form.setValue("invoice_payment_method", "Credit");
+                else if (method === "Credit") form.setValue("invoice_payment_method", "Cash");
+              }}
               className="grid-cols-2 gap-2"
             >
               <FieldLabel
@@ -143,14 +151,15 @@ function PaymentClassificationFields({
                 className={cn(radioCardClass, radioToneClass.red)}
               >
                 <RadioGroupItem value="unpaid" id="invoice-status-unpaid" />
-                <span className={radioLabelClass}>Unpaid</span>
+                <span className={radioLabelClass}>Credit</span>
               </FieldLabel>
             </RadioGroup>
           )}
         />
       </div>
 
-      <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3.5">
+      {onCredit ? null : (
+      <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3.5 animate-in fade-in-0 duration-200">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-apex-orange-light/80">
           Payment method
         </p>
@@ -161,9 +170,9 @@ function PaymentClassificationFields({
             <RadioGroup
               value={field.value}
               onValueChange={field.onChange}
-              className="grid-cols-2 gap-2"
+              className="grid-cols-3 gap-2"
             >
-              {(["Cash", "Bank", "Credit", "Telebirr"] as const).map((method) => (
+              {(["Cash", "Bank", "Telebirr"] as const).map((method) => (
                 <FieldLabel
                   key={method}
                   htmlFor={`invoice-method-${method}`}
@@ -173,9 +182,7 @@ function PaymentClassificationFields({
                       ? radioToneClass.emerald
                       : method === "Bank"
                         ? radioToneClass.blue
-                        : method === "Credit"
-                          ? radioToneClass.amber
-                          : radioToneClass.purple,
+                        : radioToneClass.purple,
                   )}
                 >
                   <RadioGroupItem value={method} id={`invoice-method-${method}`} />
@@ -186,6 +193,7 @@ function PaymentClassificationFields({
           )}
         />
       </div>
+      )}
     </div>
   );
 }
@@ -202,7 +210,7 @@ function statusBadge(status: string) {
       )}
     >
       <span className={cn("size-1.5 rounded-full", isPaid ? "bg-emerald-300" : "bg-rose-300")} />
-      {isPaid ? "Paid" : "Unpaid"}
+      {isPaid ? "Paid" : "Credit"}
     </span>
   );
 }
@@ -406,7 +414,7 @@ export function InvoiceManagementSection({
                       summary: [
                         ["Invoices", filteredInvoices.length],
                         ["Total amount", total],
-                        ["Unpaid amount", unpaid],
+                        ["Credit amount", unpaid],
                         ["Paid amount", total - unpaid],
                       ],
                       sections: [
@@ -427,8 +435,8 @@ export function InvoiceManagementSection({
                             i.supplier_name ?? "",
                             i.invoice_type,
                             String(i.invoice_date ?? "").slice(0, 10),
-                            i.invoice_payment_method,
-                            i.invoice_status === "paid" ? "Paid" : "Unpaid",
+                            i.invoice_status === "paid" ? i.invoice_payment_method : "",
+                            i.invoice_status === "paid" ? "Paid" : "Credit",
                             Number(i.invoice_amount || 0),
                           ]),
                           totals: ["Total", "", "", "", "", "", total],
@@ -449,7 +457,7 @@ export function InvoiceManagementSection({
               filterOptions={[
                 { value: "all", label: "All statuses" },
                 { value: "paid", label: "Paid" },
-                { value: "unpaid", label: "Unpaid" },
+                { value: "unpaid", label: "Credit" },
               ]}
             />
             <div className={cn(workspaceInnerPanelClass, "overflow-x-auto")}>
@@ -495,7 +503,8 @@ export function InvoiceManagementSection({
                             <div className="space-y-1">
                               <p className="font-bold text-white">{invoice.invoice_number}</p>
                               <p className="text-xs capitalize text-white/55">
-                                {invoice.invoice_type} · {invoice.invoice_payment_method}
+                                {invoice.invoice_type}
+                                {invoice.invoice_status === "paid" ? ` · ${invoice.invoice_payment_method}` : ""}
                               </p>
                             </div>
                           </div>

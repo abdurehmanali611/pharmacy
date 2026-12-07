@@ -436,7 +436,7 @@ export function ManagerReportSection({
                     ["Near-expiry stock (at cost)", nearValue],
                     ["Expired stock (at cost)", expiredValue],
                     ["Damaged / wasted (at cost)", lossValue],
-                    ["Unpaid invoices in period", periodUnpaidTotal],
+                    ["Credit invoices in period", periodUnpaidTotal],
                   ],
                   sections: [
                     {
@@ -635,7 +635,7 @@ export function ManagerReportSection({
         <WorkspaceStat label="Units sold" value={trimNumber(overview.totalUnits)} icon={Wallet} hint={`${filteredPurchases.length} sale line${filteredPurchases.length === 1 ? "" : "s"}`} />
         <WorkspaceStat label="Cost of goods sold" value={formatCurrency(overview.totalSales - overview.totalProfit)} icon={BadgeDollarSign} hint="What the sold stock cost" />
         <WorkspaceStat label="Profit margin" value={`${overview.totalSales > 0 ? ((overview.totalProfit / overview.totalSales) * 100).toFixed(1) : "0.0"}%`} icon={TrendingUp} hint={`Profit ${formatCurrency(overview.totalProfit)}`} />
-        <WorkspaceStat label="Unpaid invoices" value={formatCurrency(periodUnpaidTotal)} icon={AlertTriangle} hint={`${periodUnpaid.length} invoice${periodUnpaid.length === 1 ? "" : "s"} dated in this period`} />
+        <WorkspaceStat label="Credit invoices" value={formatCurrency(periodUnpaidTotal)} icon={AlertTriangle} hint={`${periodUnpaid.length} invoice${periodUnpaid.length === 1 ? "" : "s"} dated in this period`} />
       </div>
 
       <ReportRuleImpact purchases={filteredPurchases} pendingSales={filteredPending} ruleCounts={ruleCounts} />

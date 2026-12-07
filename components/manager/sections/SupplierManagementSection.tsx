@@ -169,7 +169,7 @@ export function SupplierManagementSection({
                         { header: "Email" },
                         { header: "Medicines", kind: "number" },
                         { header: "Invoices", kind: "number" },
-                        { header: "Unpaid invoices", kind: "money" },
+                        { header: "Credit invoices", kind: "money" },
                       ],
                       rows: filteredSuppliers.map((sup) => {
                         const theirInvoices = invoices.filter((i) => i.supplier_name === sup.supplier_name);

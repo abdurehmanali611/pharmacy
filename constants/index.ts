@@ -8,6 +8,21 @@ export type DrugCategoryOption = {
   value: string;
 };
 
+export const DOSAGE_OPTIONS = [
+  { value: "suspension", label: "Suspension" },
+  { value: "syrup", label: "Syrup" },
+  { value: "injection", label: "Injection" },
+  { value: "tab", label: "Tab" },
+  { value: "capsule", label: "Capsule" },
+  { value: "im", label: "IM" },
+  { value: "iv", label: "IV" },
+  { value: "cream", label: "Cream" },
+  { value: "ointment", label: "Ointment" },
+  { value: "po", label: "PO" },
+  { value: "pr", label: "PR" },
+  { value: "pv", label: "PV" },
+];
+
 export const DRUG_CATEGORIES: DrugCategoryOption[] = [
   { id: 1, name: "Vitamins & Minerals", value: "vitamins_minerals" },
   { id: 2, name: "Anti-helminthic", value: "anti_helminthic" },

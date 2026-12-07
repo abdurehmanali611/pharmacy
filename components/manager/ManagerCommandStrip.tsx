@@ -59,7 +59,7 @@ export function ManagerCommandStrip({
     },
     {
       icon: ReceiptText,
-      label: "Unpaid invoices",
+      label: "Credit invoices",
       tint: "tint-orange",
       value: String(unpaidInvoices.length),
       tone: unpaidInvoices.length > 0 ? "text-apex-orange-light" : "text-white/75",

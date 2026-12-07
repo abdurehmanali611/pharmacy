@@ -16,7 +16,7 @@ import { MEDICINE_UNIT_OPTIONS, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DRUG_CATEGORIES } from "@/constants";
+import { DOSAGE_OPTIONS, DRUG_CATEGORIES } from "@/constants";
 import { createBatchMedicines, type addMedicine, type SupplierData } from "@/lib/actions";
 import { formatCurrency } from "@/lib/format";
 
@@ -26,6 +26,7 @@ type MedicineLine = {
   id: string;
   name: string;
   category: string;
+  dosage: string;
   supplier_id: string;
   price: string;
   cost: string;
@@ -49,6 +50,7 @@ const createEmptyLine = (): MedicineLine => ({
   id: Math.random().toString(36).substring(2, 9),
   name: "",
   category: "",
+  dosage: "",
   supplier_id: "",
   price: "",
   cost: "",
@@ -155,6 +157,7 @@ export function BatchMedicineDialog({
     const payload: addMedicine[] = lines.map((line) => ({
       name: line.name.trim(),
       category: line.category,
+      dosage: line.dosage,
       supplier_id: line.supplier_id,
       price: Number(line.price),
       cost: Number(line.cost) || 0,
@@ -219,14 +222,28 @@ export function BatchMedicineDialog({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-white/70">Medicine Name</label>
-                    <Input
-                      placeholder="e.g. Paracetamol 500mg"
-                      value={line.name}
-                      onChange={(e) => updateLine(line.id, "name", e.target.value)}
-                      className="h-10 border-white/10 bg-white/4 text-sm"
-                    />
+                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <label className="text-[11px] font-semibold text-white/70">Medicine Name</label>
+                      <Input
+                        placeholder="e.g. Paracetamol 500mg"
+                        value={line.name}
+                        onChange={(e) => updateLine(line.id, "name", e.target.value)}
+                        className="h-10 border-white/10 bg-white/4 text-sm"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <label className="text-[11px] font-semibold text-white/70">Dosage</label>
+                      <Combobox
+                        value={line.dosage}
+                        onChange={(val) => updateLine(line.id, "dosage", val)}
+                        options={DOSAGE_OPTIONS}
+                        placeholder="Dosage"
+                        searchPlaceholder="Search dosage..."
+                        fullLabels
+                        className="h-10 border-white/10 bg-white/4 text-sm"
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-1">

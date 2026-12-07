@@ -221,6 +221,7 @@ export interface MedicineData {
     selected_supplier_id?: number | null;
     name: string;
     category?: string;
+    dosage?: string;
     price: number;
     cost: number;
     quantity: number;
@@ -251,6 +252,7 @@ export interface addMedicine {
     supplier_id: string;
     name: string;
     category: string;
+    dosage?: string;
     price: number;
     cost: number;
     quantity: number;

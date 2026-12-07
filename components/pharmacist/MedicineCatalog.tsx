@@ -19,6 +19,7 @@ import Image from "next/image";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 
+import { DosageTag } from "@/components/DosageTag";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -531,7 +532,10 @@ export function MedicineCatalog({
           </div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
-              <p className="truncate font-semibold text-white/90">{medicine.name}</p>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p className="truncate font-semibold text-white/90">{medicine.name}</p>
+                <DosageTag value={medicine.dosage} />
+              </div>
               <span className="inline-flex items-center gap-1 text-xs text-white/60">
                 <Pill className="h-3.5 w-3.5" />
                 {categoryLabel(medicine.category)}

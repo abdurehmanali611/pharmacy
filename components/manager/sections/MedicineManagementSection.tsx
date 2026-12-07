@@ -20,6 +20,7 @@ import {
 } from "@/components/manager/workspace";
 import { StockLossDialog } from "@/components/manager/StockLossDialog";
 import { TablePagination } from "@/components/manager/TablePagination";
+import { DosageTag } from "@/components/DosageTag";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -38,7 +39,7 @@ import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medici
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
 import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, stockStatus, stockText } from "@/lib/packSelling";
-import { DRUG_CATEGORIES } from "@/constants";
+import { DOSAGE_OPTIONS, DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { addMedicine } from "@/lib/validations";
@@ -187,15 +188,36 @@ export function MedicineManagementSection({
             })}>
               <section className="space-y-5">
                 <div className="grid gap-3 md:grid-cols-3">
-                  <CustomFormField
-                    name="name"
-                    control={form.control}
-                    fieldType={formFieldTypes.INPUT}
-                    label="Medicine name"
-                    placeholder="Enter medicine name"
-                    labelClassName={medicineEditLabelClass}
-                    inputClassName={medicineEditControlClass}
-                  />
+                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-start gap-2">
+                    <CustomFormField
+                      name="name"
+                      control={form.control}
+                      fieldType={formFieldTypes.INPUT}
+                      label="Medicine name"
+                      placeholder="Enter medicine name"
+                      labelClassName={medicineEditLabelClass}
+                      inputClassName={medicineEditControlClass}
+                    />
+                    <div className="min-w-0 space-y-2">
+                      <label htmlFor="medicine-dosage" className={medicineEditLabelClass}>Dosage</label>
+                      <Controller
+                        name="dosage"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Combobox
+                            id="medicine-dosage"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            options={DOSAGE_OPTIONS}
+                            placeholder="Dosage"
+                            searchPlaceholder="Search dosage..."
+                            fullLabels
+                            className={medicineEditControlClass}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <label htmlFor="medicine-category" className={medicineEditLabelClass}>Category</label>
                     <Controller
@@ -441,6 +463,7 @@ export function MedicineManagementSection({
                           columns: [
                             { header: "Medicine" },
                             { header: "Category" },
+                            { header: "Dosage" },
                             { header: "Supplier" },
                             { header: "Batch" },
                             { header: "In stock", kind: "number" },
@@ -460,6 +483,7 @@ export function MedicineManagementSection({
                           rows: list.map((m) => [
                             m.name,
                             m.category ?? "",
+                            DOSAGE_OPTIONS.find((d) => d.value === m.dosage)?.label ?? m.dosage ?? "",
                             m.supplier_name ?? "",
                             m.batch_number ?? "",
                             Number(m.quantity || 0),
@@ -572,7 +596,10 @@ export function MedicineManagementSection({
                                     .join("") || "M"}
                                 </AvatarFallback>
                               </Avatar>
-                              <p className="font-medium text-white/90">{item.name}</p>
+                              <p className="flex flex-wrap items-center gap-1.5 font-medium text-white/90">
+                                {item.name}
+                                <DosageTag value={item.dosage} />
+                              </p>
                             </div>
                             <p className="text-xs text-white/40">Batch: {item.batch_number || "N/A"}</p>
                           </div>

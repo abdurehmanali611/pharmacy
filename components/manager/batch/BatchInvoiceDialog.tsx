@@ -83,6 +83,22 @@ export function BatchInvoiceDialog({
     setLines((prev) => (prev.length > 1 ? prev.filter((line) => line.id !== id) : prev));
   };
 
+  // Credit carries no payment method; switching back to paid starts from cash.
+  const setStatus = (id: string, status: "paid" | "unpaid") => {
+    setLines((prev) =>
+      prev.map((line) =>
+        line.id === id
+          ? {
+              ...line,
+              invoice_status: status,
+              invoice_payment_method:
+                status === "unpaid" ? "Credit" : line.invoice_payment_method === "Credit" ? "Cash" : line.invoice_payment_method,
+            }
+          : line,
+      ),
+    );
+  };
+
   const updateLine = (id: string, field: keyof InvoiceLine, value: string) => {
     setLines((prev) =>
       prev.map((line) => (line.id === id ? { ...line, [field]: value } : line)),
@@ -232,7 +248,7 @@ export function BatchInvoiceDialog({
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/8 pt-4 lg:grid-cols-3">
+                <div className={cn("mt-4 grid grid-cols-1 gap-3 border-t border-white/8 pt-4", line.invoice_status === "unpaid" ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
                   <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3">
                     <span className={cn(fieldLabelClass, "block")}>Invoice Type</span>
                     <RadioGroup
@@ -262,7 +278,7 @@ export function BatchInvoiceDialog({
                     <span className={cn(fieldLabelClass, "block")}>Payment Status</span>
                     <RadioGroup
                       value={line.invoice_status}
-                      onValueChange={(value) => updateLine(line.id, "invoice_status", value as "paid" | "unpaid")}
+                      onValueChange={(value) => setStatus(line.id, value as "paid" | "unpaid")}
                       className="grid-cols-2 gap-2"
                     >
                       {(["paid", "unpaid"] as const).map((status) => (
@@ -276,23 +292,24 @@ export function BatchInvoiceDialog({
                         >
                           <RadioGroupItem value={status} id={`${line.id}-status-${status}`} />
                           <span className={radioLabelClass}>
-                            {status === "paid" ? "Paid" : "Unpaid"}
+                            {status === "paid" ? "Paid" : "Credit"}
                           </span>
                         </FieldLabel>
                       ))}
                     </RadioGroup>
                   </div>
 
-                  <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3">
+                  {line.invoice_status === "unpaid" ? null : (
+                  <div className="space-y-4 rounded-xl border border-white/8 bg-white/2 p-3 animate-in fade-in-0 duration-200">
                     <span className={cn(fieldLabelClass, "block")}>Payment Method</span>
                     <RadioGroup
                       value={line.invoice_payment_method}
                       onValueChange={(value) =>
                         updateLine(line.id, "invoice_payment_method", value as InvoiceLine["invoice_payment_method"])
                       }
-                      className="grid-cols-2 gap-2"
+                      className="grid-cols-3 gap-2"
                     >
-                      {(["Cash", "Bank", "Credit", "Telebirr"] as const).map((method) => (
+                      {(["Cash", "Bank", "Telebirr"] as const).map((method) => (
                         <FieldLabel
                           key={method}
                           htmlFor={`${line.id}-method-${method}`}
@@ -302,9 +319,7 @@ export function BatchInvoiceDialog({
                               ? radioToneClass.emerald
                               : method === "Bank"
                                 ? radioToneClass.blue
-                                : method === "Credit"
-                                  ? radioToneClass.amber
-                                  : radioToneClass.purple,
+                                : radioToneClass.purple,
                           )}
                         >
                           <RadioGroupItem value={method} id={`${line.id}-method-${method}`} />
@@ -313,6 +328,7 @@ export function BatchInvoiceDialog({
                       ))}
                     </RadioGroup>
                   </div>
+                  )}
                 </div>
                 <div className="mt-3 space-y-2 border-t border-white/8 pt-3">
                   <label className="text-[11px] font-semibold text-white/70">

@@ -120,6 +120,7 @@ export default function ManagerView() {
       loose_price: null,
       critical_amount: null,
       critical_unit: "",
+      dosage: "",
       batch_number: "",
       expiry_date: null,
       description: "",
@@ -146,7 +147,7 @@ export default function ManagerView() {
       invoice_amount: 0,
       invoice_status: "unpaid",
       invoice_type: "purchase",
-      invoice_payment_method: "Cash",
+      invoice_payment_method: "Credit",
       invoice_image: "",
     }),
     [],
@@ -303,6 +304,7 @@ export default function ManagerView() {
     medicineForm.reset({
       name: medicine.name,
       category: medicine.category ?? "",
+      dosage: medicine.dosage ?? "",
       price: Number(medicine.price),
       cost: Number(medicine.cost),
       quantity: Number(medicine.quantity),
@@ -405,7 +407,12 @@ export default function ManagerView() {
       invoice_amount: Number(invoice.invoice_amount),
       invoice_status: invoice.invoice_status,
       invoice_type: invoice.invoice_type,
-      invoice_payment_method: invoice.invoice_payment_method,
+      invoice_payment_method:
+        invoice.invoice_status === "unpaid"
+          ? "Credit"
+          : invoice.invoice_payment_method === "Credit"
+            ? "Cash"
+            : invoice.invoice_payment_method,
       invoice_image: invoice.invoice_image ?? "",
     });
     setSelected("invoices");
