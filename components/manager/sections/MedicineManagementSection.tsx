@@ -38,7 +38,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
 import { PackSellingPanel } from "@/components/manager/PackSellingPanel";
 import { CriticalLevelPanel } from "@/components/manager/CriticalLevelPanel";
-import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, stockStatus, stockText } from "@/lib/packSelling";
+import { criticalText, isCritical, isSplittable, LOOSE_UNIT_OPTIONS, readyPacks, stockStatus, stockText, storePacks } from "@/lib/packSelling";
 import { DOSAGE_OPTIONS, DRUG_CATEGORIES } from "@/constants";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -533,7 +533,7 @@ export function MedicineManagementSection({
                   onClick={() => setLossDialog({ items: selectedItems })}
                 >
                   <PackageX className="mr-1.5 h-4 w-4 text-amber-300" />
-                  Damaged / Wasted
+                  Damaged / Recall
                 </Button>
                 <Button
                   type="button"
@@ -639,6 +639,11 @@ export function MedicineManagementSection({
                                 <p className={cn("text-xs font-semibold", status === "out" ? "text-red-300" : "text-white/70")}>
                                   {status === "out" ? "0 left" : isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}
                                 </p>
+                                {status === "out" ? null : (
+                                  <p className="text-[0.68rem] tabular-nums text-white/50">
+                                    Store {storePacks(item)} · Ready {readyPacks(item)}
+                                  </p>
+                                )}
                               </div>
                             );
                           })()}
@@ -710,8 +715,8 @@ export function MedicineManagementSection({
                             variant="outline"
                             disabled={Number(item.quantity) <= 0}
                             onClick={() => setLossDialog({ items: [item] })}
-                            aria-label={`Register ${item.name} as damaged or wasted`}
-                            title="Damaged / Wasted"
+                            aria-label={`Register ${item.name} as damaged or recalled`}
+                            title="Damaged / Recall"
                           >
                             <PackageX className="h-4 w-4 text-amber-300" />
                           </Button>

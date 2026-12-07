@@ -113,7 +113,7 @@ export function buildMovement(
   }
   const lost = new Map<string, number>();
   for (const l of losses) {
-    if (l.medicine_id == null) continue;
+    if (l.medicine_id == null || l.kind === "recall") continue;
     const key = String(l.medicine_id);
     lost.set(key, (lost.get(key) ?? 0) + toNumber(l.quantity));
   }

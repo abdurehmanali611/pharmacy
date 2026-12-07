@@ -297,6 +297,7 @@ export default function PharmacistView() {
               onSelectCategory={setSelectedCategory}
               loading={loading}
               onOrder={handleSubmitOrder}
+              onStockedOut={loadData}
               discountRules={discountRules}
               saleRulesByMedicineId={saleRulesByMedicineId}
             />

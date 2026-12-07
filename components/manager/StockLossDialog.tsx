@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, PackageX, Plus, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,31 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { registerStockLoss, type MedicineData } from "@/lib/actions";
+import { registerStockLoss, type MedicineData, type StockLossKind } from "@/lib/actions";
+import { cn } from "@/lib/utils";
 
-const COPY = {
-  title: "Register damaged / wasted stock",
-  verb: "damaged or wasted",
-  button: "Register damaged / wasted",
-};
+const KINDS = {
+  damaged_wasted: {
+    label: "Damage / wastage",
+    hint: "Broken, spoiled or expired. Counted as a loss.",
+    icon: PackageX,
+    verb: "damaged or wasted",
+    button: "Register damage / wastage",
+    placeholder: "e.g. Broken in transit, spilled, expired on shelf",
+    active: "border-amber-300/70 bg-amber-400/14 ring-2 ring-amber-400/35",
+    tone: "text-amber-200",
+  },
+  recall: {
+    label: "Recall",
+    hint: "Returned to the supplier. What you owe for it goes down.",
+    icon: Undo2,
+    verb: "recalled",
+    button: "Register recall",
+    placeholder: "e.g. Poor quality, supplier recalled the batch",
+    active: "border-sky-300/70 bg-sky-400/14 ring-2 ring-sky-400/35",
+    tone: "text-sky-200",
+  },
+} as const;
 
 export function StockLossDialog({
   open,
@@ -36,13 +54,15 @@ export function StockLossDialog({
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const copy = COPY;
+  const [kind, setKind] = useState<StockLossKind>("damaged_wasted");
+  const copy = KINDS[kind];
 
   // Start each opening with 1 unit per medicine and an empty note.
   useEffect(() => {
     if (!open) return;
     setQuantities(Object.fromEntries(medicines.map((m) => [String(m.id), "1"])));
     setNote("");
+    setKind("damaged_wasted");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -64,7 +84,7 @@ export function StockLossDialog({
       }
       items.push({ medicine_id: Number(medicine.id), quantity });
     }
-    const result = await registerStockLoss({ kind: "damaged_wasted", items, note: note.trim() }, setSaving);
+    const result = await registerStockLoss({ kind, items, note: note.trim() }, setSaving);
     if (result) {
       onClose();
       await onSuccess();
@@ -80,14 +100,47 @@ export function StockLossDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogTitle>Remove stock</DialogTitle>
           <DialogDescription>
-            Enter how many units of each medicine were {copy.verb}. The amount is deducted from
-            inventory right away.
+            Choose why, then enter how many units of each medicine. Stock drops right away.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
+          <div role="radiogroup" aria-label="Reason for removing stock" className="grid gap-2 sm:grid-cols-2">
+            {(Object.keys(KINDS) as StockLossKind[]).map((key) => {
+              const option = KINDS[key];
+              const Icon = option.icon;
+              const selected = kind === key;
+              return (
+                <label
+                  key={key}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition",
+                    selected ? option.active : "border-white/12 bg-white/4 hover:bg-white/8",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="stock-removal-kind"
+                    value={key}
+                    checked={selected}
+                    disabled={saving}
+                    onChange={() => setKind(key)}
+                    className="mt-0.5 size-4 shrink-0 accent-fuchsia-400"
+                  />
+                  <span className="min-w-0">
+                    <span className={cn("flex items-center gap-1.5 text-sm font-bold", selected ? option.tone : "text-white/85")}>
+                      <Icon className="size-4 shrink-0" />
+                      {option.label}
+                    </span>
+                    <span className="mt-1 block text-xs leading-snug text-white/60">{option.hint}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+
           {medicines.map((medicine) => {
             const id = String(medicine.id);
             const stock = Number(medicine.quantity);
@@ -150,7 +203,7 @@ export function StockLossDialog({
               maxLength={500}
               disabled={saving}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Broken in transit, spilled, expired on shelf"
+              placeholder={copy.placeholder}
               className="h-10 border-white/14 bg-[#120f3a] text-white"
             />
           </div>

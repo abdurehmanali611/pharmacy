@@ -41,12 +41,25 @@ export function unitPrice(m: MedicineData, saleUnit: SaleUnit = "pack"): number 
   return Math.round((Number(m.price) / packSize(m)) * 100) / 100;
 }
 
-/** Everything on hand, counted in loose units. */
-export const looseCapacity = (m: MedicineData) => Number(m.quantity || 0) * packSize(m) + Number(m.loose_stock || 0);
+/** Packs stocked out to the dispensary: the only ones that can be sold. */
+export const readyPacks = (m: MedicineData) =>
+  Math.max(0, Math.min(Number(m.dispensary_quantity || 0), Number(m.quantity || 0)));
+
+/** Packs still in the store, waiting to be stocked out. */
+export const storePacks = (m: MedicineData) => Math.max(0, Number(m.quantity || 0) - readyPacks(m));
+
+/** True when something is ready to sell, counting loose units from an opened pack. */
+export const isSellable = (m: MedicineData) => readyPacks(m) > 0 || Number(m.loose_stock || 0) > 0;
+
+/** The unit a new order starts in: loose when only an opened pack is left. */
+export const defaultSaleUnit = (m: MedicineData): SaleUnit =>
+  readyPacks(m) === 0 && isSplittable(m) && Number(m.loose_stock || 0) > 0 ? "loose" : "pack";
 
 /** The most that can be sold in the chosen unit. */
 export const maxQuantity = (m: MedicineData, saleUnit: SaleUnit = "pack") =>
-  saleUnit === "loose" && isSplittable(m) ? looseCapacity(m) : Number(m.quantity || 0);
+  saleUnit === "loose" && isSplittable(m)
+    ? readyPacks(m) * packSize(m) + Number(m.loose_stock || 0)
+    : readyPacks(m);
 
 /** True when something can be sold today, counting loose stock from an opened pack. */
 export const hasStock = (m: MedicineData) => Number(m.quantity || 0) > 0 || Number(m.loose_stock || 0) > 0;

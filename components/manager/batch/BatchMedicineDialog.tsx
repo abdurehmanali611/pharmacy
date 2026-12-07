@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, Layers, CalendarDays } from "lucide-react";
+import { Trash2, Layers, CalendarDays, Banknote, Pill } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 
@@ -69,6 +70,30 @@ const createEmptyLine = (): MedicineLine => ({
   description: "",
   image_url: "",
 });
+
+/** One titled row of three fields. */
+function FormGroup({
+  icon: Icon,
+  title,
+  tone,
+  children,
+}: {
+  icon: typeof Pill;
+  title: string;
+  tone: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <fieldset className="rounded-2xl border border-white/10 bg-[#06051a]/35 p-3.5 transition-colors focus-within:border-fuchsia-300/40">
+      <legend className="sr-only">{title}</legend>
+      <p aria-hidden className={cn("mb-2.5 flex items-center gap-2 text-[0.66rem] font-bold uppercase tracking-[0.18em]", tone)}>
+        <Icon className="size-3.5" />
+        {title}
+      </p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    </fieldset>
+  );
+}
 
 export function BatchMedicineDialog({
   suppliers,
@@ -205,8 +230,37 @@ export function BatchMedicineDialog({
                 key={line.id}
                 className={`workspace-inner-surface relative p-5 tint-${LINE_TINTS[index % LINE_TINTS.length]}`}
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-white/85"><LineNumber index={index} />Line</span>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <LineNumber index={index} />
+                    <div className="min-w-0">
+                      <p className={cn("truncate font-display text-base font-bold", line.name.trim() ? "text-white" : "text-white/40")}>
+                        {line.name.trim() || "New medicine"}
+                      </p>
+                      <p className="truncate text-xs text-white/50">
+                        {DRUG_CATEGORIES.find((cat) => cat.value === line.category)?.name ?? "No category yet"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="ml-auto flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums">
+                    {Number(line.price) > 0 && Number(line.cost) > 0 ? (
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-1",
+                          Number(line.price) >= Number(line.cost)
+                            ? "border-emerald-300/35 bg-emerald-400/12 text-emerald-100"
+                            : "border-rose-300/40 bg-rose-400/15 text-rose-100",
+                        )}
+                      >
+                        Margin {formatCurrency(Number(line.price) - Number(line.cost))}
+                      </span>
+                    ) : null}
+                    {lineTotal(line) > 0 ? (
+                      <span className="rounded-full border border-white/15 bg-white/8 px-2.5 py-1 text-white/85">
+                        Total {formatCurrency(lineTotal(line))}
+                      </span>
+                    ) : null}
+                  </div>
                   {lines.length > 1 ? (
                     <Button
                       type="button"
@@ -221,7 +275,8 @@ export function BatchMedicineDialog({
                   ) : null}
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-3">
+                <FormGroup icon={Pill} title="Product" tone="text-violet-200">
                   <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
                     <div className="min-w-0 space-y-1">
                       <label className="text-[11px] font-semibold text-white/70">Medicine Name</label>
@@ -269,6 +324,9 @@ export function BatchMedicineDialog({
                     />
                   </div>
 
+                </FormGroup>
+
+                <FormGroup icon={Banknote} title="Pricing & stock" tone="text-emerald-200">
                   <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-white/70">Cost Price (ETB)</label>
                     <Input
@@ -313,6 +371,9 @@ export function BatchMedicineDialog({
                     </div>
                   </div>
 
+                </FormGroup>
+
+                <FormGroup icon={CalendarDays} title="Batch & payment" tone="text-sky-200">
                   <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-white/70">Batch Number</label>
                     <Input
@@ -379,6 +440,7 @@ export function BatchMedicineDialog({
                       )
                     ) : null}
                   </div>
+                </FormGroup>
                 </div>
 
                 <div className="mt-3">
@@ -421,7 +483,7 @@ export function BatchMedicineDialog({
                       value={line.description}
                       onChange={(e) => updateLine(line.id, "description", e.target.value)}
                       placeholder="Enter a description for this medicine..."
-                      className="h-54 min-h-54 resize-none border-white/10 bg-white/4 text-sm"
+                      className="h-54 min-h-54 resize-none rounded-2xl border-white/10 bg-white/4 text-sm"
                     />
                   </div>
                   <div className="space-y-2">

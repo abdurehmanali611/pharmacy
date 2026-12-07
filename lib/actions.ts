@@ -241,6 +241,8 @@ export interface MedicineData {
     supplier_email?: string;
     supplier_name: string;
     received_quantity?: number;
+    /** Packs stocked out to the dispensary; only these can be sold. */
+    dispensary_quantity?: number;
     paid_amount?: number | string;
     total_cost?: number | string;
     credit_amount?: number | string;
@@ -550,7 +552,7 @@ export async function Logout() {
   window.location.href = "/";
 }
 
-export type StockLossKind = "damaged_wasted";
+export type StockLossKind = "damaged_wasted" | "recall";
 
 export type StockLossData = {
   id: number;
@@ -574,6 +576,22 @@ export async function fetchStockLosses() {
   } catch {
     // Optional data: if the endpoint is not available yet, the report simply shows no write-offs.
     return [] as StockLossData[];
+  }
+}
+
+export async function stockOutMedicines(
+  items: { medicine_id: number; quantity: number }[],
+  setLoading: (loading: boolean) => void,
+) {
+  try {
+    setLoading(true);
+    const response = await api.post("/medicines/stock_out/", { items });
+    toast.success(response.data?.detail ?? "Stocked out");
+    return response.data;
+  } catch (error: any) {
+    toast.error(getApiErrorMessage(error, "Failed to stock out"));
+  } finally {
+    setLoading(false);
   }
 }
 

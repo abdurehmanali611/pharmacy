@@ -327,10 +327,14 @@ export function ManagerReportSection({
     [cashouts, reportDay, reportHalf, reportMode, reportMonth, reportQuarter, reportYear],
   );
   const filteredLosses = useMemo(
-    () => stockLosses.filter((item) => inPeriod(item.created_at)),
+    () => stockLosses.filter((item) => item.kind !== "recall" && inPeriod(item.created_at)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [stockLosses, reportDay, reportHalf, reportMode, reportMonth, reportQuarter, reportYear],
   );
+
+  // Recalls went back to the supplier, so they are listed apart from losses.
+  const filteredRecalls = stockLosses.filter((item) => item.kind === "recall" && inPeriod(item.created_at));
+  const recallValue = filteredRecalls.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
   const filteredPending = useMemo(
     () => pendingSales.filter((item) => inPeriod(item.created_at)),
@@ -436,6 +440,7 @@ export function ManagerReportSection({
                     ["Near-expiry stock (at cost)", nearValue],
                     ["Expired stock (at cost)", expiredValue],
                     ["Damaged / wasted (at cost)", lossValue],
+                    ["Recalled to suppliers (at cost)", recallValue],
                     ["Credit invoices in period", periodUnpaidTotal],
                   ],
                   sections: [
@@ -525,6 +530,19 @@ export function ManagerReportSection({
                       ],
                       rows: filteredLosses.map((l) => [day(l.created_at), l.medicine_name, l.batch_number ?? "", toNumber(l.quantity), toNumber(l.value), l.note ?? ""]),
                       totals: ["Total", "", "", lossQty, lossValue, ""],
+                    },
+                    {
+                      name: "Recalls",
+                      heading: "Recalled to suppliers",
+                      columns: [
+                        { header: "Date" },
+                        { header: "Medicine" },
+                        { header: "Batch" },
+                        { header: "Qty", kind: "number" },
+                        { header: "Value", kind: "money" },
+                        { header: "Note" },
+                      ],
+                      rows: filteredRecalls.map((l) => [day(l.created_at), l.medicine_name, l.batch_number ?? "", toNumber(l.quantity), toNumber(l.value), l.note ?? ""]),
                     },
                     {
                       name: "Cashouts",
@@ -745,15 +763,18 @@ export function ManagerReportSection({
           <SectionTitle
             icon={PackageX}
             tint="fuchsia"
-            title="Damaged / wasted"
-            subtitle={`${filteredLosses.length} record${filteredLosses.length === 1 ? "" : "s"} · ${lossQty} units · ${formatCurrency(lossValue)}`}
+            title="Damaged / recalled"
+            subtitle={`Damaged ${lossQty} units · ${formatCurrency(lossValue)} · Recalled ${formatCurrency(recallValue)}`}
           />
-          {filteredLosses.length ? (
+          {filteredLosses.length || filteredRecalls.length ? (
             <div className="max-h-96 space-y-2 overflow-auto pr-1">
-              {filteredLosses.map((l) => (
+              {[...filteredLosses, ...filteredRecalls].map((l) => (
                 <div key={l.id} className="flex items-center justify-between gap-3 rounded-2xl border border-fuchsia-300/30 bg-fuchsia-400/8 p-3">
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-white">{l.medicine_name}</p>
+                    <p className="truncate font-bold text-white">
+                      {l.medicine_name}
+                      {l.kind === "recall" ? <span className="ml-2 rounded-full border border-sky-300/40 bg-sky-400/15 px-2 py-0.5 text-[0.62rem] uppercase tracking-wider text-sky-100">Recall</span> : null}
+                    </p>
                     <p className="mt-0.5 text-xs text-white/60">
                       Batch {l.batch_number || "—"} · {format(new Date(l.created_at), "PP p")}
                     </p>
@@ -770,7 +791,7 @@ export function ManagerReportSection({
               ))}
             </div>
           ) : (
-            <EmptyState icon={PackageX} tint="fuchsia" title="No damaged or wasted stock" description="Nothing was written off in this period." />
+            <EmptyState icon={PackageX} tint="fuchsia" title="Nothing removed" description="No damage, wastage or recalls in this period." />
           )}
         </WorkspacePanel>
       </div>

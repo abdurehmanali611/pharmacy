@@ -358,13 +358,14 @@ function LineDetail({
             {/* losses */}
             <div className="rounded-2xl border border-amber-300/25 bg-amber-400/6 p-4">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-amber-200">
-                <PackageX className="size-4" /> Damaged / wasted ({myLosses.length})
+                <PackageX className="size-4" /> Damaged / recalled ({myLosses.length})
               </p>
               {myLosses.length ? (
                 <div className="mt-2 space-y-1.5">
                   {myLosses.map((l) => (
                     <div key={l.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs">
                       <span className="text-white/70">{format(new Date(l.created_at), "PP")}</span>
+                      <span className={cn("shrink-0 font-bold", l.kind === "recall" ? "text-sky-200" : "text-amber-200")}>{l.kind === "recall" ? "Recall" : "Damaged"}</span>
                       <span className="min-w-0 flex-1 truncate text-white/60">{l.note || "No note"}</span>
                       <span className="font-bold tabular-nums text-amber-100">{l.quantity} units · {formatCurrency(toNumber(l.value))}</span>
                     </div>

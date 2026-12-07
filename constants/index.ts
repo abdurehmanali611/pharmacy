@@ -14,13 +14,9 @@ export const DOSAGE_OPTIONS = [
   { value: "injection", label: "Injection" },
   { value: "tab", label: "Tab" },
   { value: "capsule", label: "Capsule" },
-  { value: "im", label: "IM" },
-  { value: "iv", label: "IV" },
   { value: "cream", label: "Cream" },
   { value: "ointment", label: "Ointment" },
-  { value: "po", label: "PO" },
-  { value: "pr", label: "PR" },
-  { value: "pv", label: "PV" },
+  { value: "suppository", label: "Suppository" },
 ];
 
 export const DRUG_CATEGORIES: DrugCategoryOption[] = [
