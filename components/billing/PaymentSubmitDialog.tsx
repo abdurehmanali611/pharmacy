@@ -114,7 +114,7 @@ export function PaymentSubmitDialog({
     setSigningOut(true);
     try {
       await Logout();
-      router.replace("/Login");
+      router.replace("/");
     } finally {
       setSigningOut(false);
     }

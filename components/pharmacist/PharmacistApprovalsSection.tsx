@@ -308,7 +308,7 @@ export function PharmacistApprovalsSection({
                                           [line.id]: e.target.value,
                                         }))
                                       }
-                                      className="h-10 border-white/14 bg-[#120f3a] text-white"
+                                      className="h-10 border-white/14 bg-[var(--base-main)] text-white"
                                     />
                                   </div>
                                 ) : null}
@@ -361,7 +361,7 @@ export function PharmacistApprovalsSection({
                                                     [attachment.id]: e.target.value,
                                                   }))
                                                 }
-                                                className="h-10 border-white/14 bg-[#120f3a] text-white"
+                                                className="h-10 border-white/14 bg-[var(--base-main)] text-white"
                                               />
                                             </div>
                                           ) : null}
@@ -392,7 +392,7 @@ export function PharmacistApprovalsSection({
                         {sale.status === "awaiting_pharmacist" ? (
                           <Button
                             type="button"
-                            className="bg-teal-500 text-[#041018] hover:bg-teal-400"
+                            className="bg-none bg-teal-500 text-[var(--base-void)] hover:bg-teal-400"
                             disabled={submitting || loading}
                             onClick={() => void accept(sale)}
                           >

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Trash2, Wallet } from "lucide-react";
+import { Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
-import { workspaceInnerPanelClass, workspacePanelClass } from "@/components/manager/workspace";
+import { FormDialog } from "@/components/manager/report/RecordDetail";
 import { AddLineBar, LineNumber } from "@/components/manager/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,13 +27,18 @@ const createEmptyLine = (): CashoutLine => ({
   reason: "",
 });
 
-const fieldLabelClass = "text-[0.65rem] font-bold uppercase tracking-[0.14em] text-violet-200";
+const fieldLabelClass = "text-[0.65rem] font-bold uppercase tracking-[0.14em] text-cyan-200";
 const fieldControlClass =
-  "h-12 rounded-xl border-white/12 bg-[#0c0a2a]/85 text-sm text-white shadow-inner shadow-black/10 placeholder:text-white/30 focus-visible:border-apex-orange/60 focus-visible:ring-apex-orange/20";
+  "h-12 rounded-xl border-white/12 bg-[var(--base-panel)]/85 text-sm text-white shadow-inner shadow-black/10 placeholder:text-white/30 focus-visible:border-apex-orange/60 focus-visible:ring-apex-orange/20";
 
+/** Stays mounted while closed, so a half-filled batch is not lost. */
 export function BatchCashoutDialog({
+  open,
+  onOpenChange,
   onSuccess,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onSuccess: () => void | Promise<void>;
 }) {
   const [lines, setLines] = useState<CashoutLine[]>(() => [createEmptyLine()]);
@@ -77,54 +82,47 @@ export function BatchCashoutDialog({
       await createBatchCashouts(payload, setSubmitting);
       await onSuccess();
       setLines([createEmptyLine()]);
+      onOpenChange(false);
     } catch {
       // Handled in action
     }
   };
 
   return (
-    <section className={cn(workspacePanelClass, "text-white")}>
-      <header className="flex flex-col gap-5 border-b border-apex-orange/12 bg-[linear-gradient(105deg,rgba(168,85,247,0.1),transparent_68%)] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="tint-icon tint-pink flex size-11 shrink-0 items-center justify-center rounded-2xl">
-            <Wallet className="size-5" />
-          </span>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={Wallet}
+      tint="pink"
+      title="Add cashout"
+      description="Record one cash withdrawal, or several at once."
+      className="sm:max-w-3xl"
+      footer={
+        <>
           <div>
-            <p className="text-[0.62rem] font-bold uppercase tracking-[0.2em] text-apex-orange-light/80">
-              Cash movement
+            <p className="text-xs font-semibold text-sky-200">
+              Total to record · {lines.length} {lines.length === 1 ? "line" : "lines"}
             </p>
-            <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-white">
-              Cashout intake
-            </h2>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-white/55 sm:text-sm">
-              Record and review cash disbursements before adding them to your ledger.
-            </p>
+            <p className="font-display text-lg font-bold tabular-nums text-emerald-300">{formatCurrency(grandTotal)}</p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0c0a2a]/70 px-4 py-3 sm:min-w-56">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-apex-orange/12 text-apex-orange-light">
-            <Banknote className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[0.6rem] font-bold uppercase tracking-[0.16em] text-white/45">
-              Intake total · {lines.length} {lines.length === 1 ? "line" : "lines"}
-            </p>
-            <p className="mt-0.5 truncate font-display text-lg font-bold text-apex-orange-light">
-              {formatCurrency(grandTotal)}
-            </p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+            <Button type="button" disabled={submitting} onClick={handleSubmit} className="gap-2">
+              <Wallet className="size-4" />
+              {submitting ? "Recording..." : `Record ${lines.length} ${lines.length === 1 ? "cashout" : "cashouts"}`}
+            </Button>
           </div>
-        </div>
-      </header>
-
-      <div className="space-y-4 p-4 sm:p-6">
+        </>
+      }
+    >
         <div className="space-y-3">
           {lines.map((line, index) => (
             <div
               key={line.id}
               className={cn(
-                workspaceInnerPanelClass,
-                "p-5",
+                "rounded-2xl border border-t-4 border-[rgb(var(--tint)/0.65)] bg-[var(--base-main)] p-4 sm:p-5",
                 `tint-${LINE_TINTS[index % LINE_TINTS.length]}`,
               )}
             >
@@ -135,7 +133,7 @@ export function BatchCashoutDialog({
                     <p className="truncate text-sm font-semibold text-white/90">
                       Cashout line {index + 1}
                     </p>
-                    <p className="mt-0.5 text-xs text-white/45">
+                    <p className="mt-0.5 text-xs text-sky-200">
                       Enter the amount and its business reason
                     </p>
                   </div>
@@ -161,7 +159,7 @@ export function BatchCashoutDialog({
                     Amount <span className="text-apex-orange-light">*</span>
                   </label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-white/8 px-3 text-xs font-bold text-white/45">
+                    <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-white/8 px-3 text-xs font-bold text-sky-200">
                       ETB
                     </span>
                     <Input
@@ -179,7 +177,7 @@ export function BatchCashoutDialog({
                   <label className={fieldLabelClass} htmlFor={`cashout-reason-${line.id}`}>
                     Reason / description <span className="text-apex-orange-light">*</span>
                   </label>
-                  <div className="rounded-2xl border border-white/8 bg-[#0c0a2a]/45 p-2 transition-colors focus-within:border-apex-orange/35 focus-within:bg-[#0c0a2a]/70">
+                  <div className="rounded-2xl border border-white/8 bg-[var(--base-panel)]/45 p-2 transition-colors focus-within:border-apex-orange/35 focus-within:bg-[var(--base-panel)]/70">
                     <Textarea
                       id={`cashout-reason-${line.id}`}
                       placeholder="Describe why this cash was withdrawn and what it was used for..."
@@ -188,7 +186,7 @@ export function BatchCashoutDialog({
                       rows={4}
                       className="min-h-32 resize-y rounded-xl border-transparent bg-white/[0.035] px-4 py-3.5 text-sm leading-6 text-white shadow-none placeholder:text-white/35 focus-visible:border-apex-orange/45 focus-visible:bg-white/5 focus-visible:ring-2 focus-visible:ring-apex-orange/15"
                     />
-                    <p className="px-2 pt-2 text-[11px] leading-4 text-white/40">
+                    <p className="px-2 pt-2 text-[11px] leading-4 text-sky-200">
                       Add enough detail to make this expense easy to identify later.
                     </p>
                   </div>
@@ -199,30 +197,6 @@ export function BatchCashoutDialog({
         </div>
 
         <AddLineBar label="Add another cashout" onClick={addLine} />
-      </div>
-
-      <footer className="flex flex-col gap-4 border-t border-white/8 bg-black/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-lg border border-white/10 bg-white/4 text-white/60">
-            <Banknote className="size-4" />
-          </span>
-          <div>
-            <p className="text-xs font-medium text-white/50">Total to record</p>
-            <p className="font-display text-lg font-bold text-white">{formatCurrency(grandTotal)}</p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          disabled={submitting}
-          onClick={handleSubmit}
-          className="h-11 w-full gap-2 px-6 sm:w-auto"
-        >
-          <Wallet className="size-4" />
-          {submitting
-            ? "Recording..."
-            : `Record ${lines.length} ${lines.length === 1 ? "cashout" : "cashouts"}`}
-        </Button>
-      </footer>
-    </section>
+    </FormDialog>
   );
 }

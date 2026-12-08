@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 
 /** Shared panel surface for authenticated manager/pharmacist workspaces */
 export const workspacePanelClass =
-  "workspace-panel-surface overflow-hidden rounded-[1.5rem] border border-apex-orange/16 bg-[linear-gradient(145deg,#16124a_0%,#100e34_58%,#0b0a28_100%)] shadow-[inset_0_1px_0_rgba(233,213,255,0.08),0_18px_46px_-32px_rgba(0,0,0,0.78)]";
+  "workspace-panel-surface overflow-hidden rounded-[1.5rem] border border-apex-orange/16 bg-[linear-gradient(145deg,var(--base-grad-1)_0%,var(--base-grad-2)_58%,var(--base-grad-3)_100%)] shadow-[inset_0_1px_0_rgba(239,243,253,0.08),0_18px_46px_-32px_rgba(0,0,0,0.78)]";
 
 export const workspaceInnerPanelClass =
-  "workspace-inner-surface rounded-xl border border-apex-orange/12 bg-[linear-gradient(145deg,#1d1858_0%,#17134a_100%)] shadow-[inset_0_1px_0_rgba(233,213,255,0.07)]";
+  "workspace-inner-surface rounded-xl border border-apex-orange/12 bg-[linear-gradient(145deg,var(--base-grad-4)_0%,var(--base-grad-5)_100%)] shadow-[inset_0_1px_0_rgba(239,243,253,0.07)]";
 
 export function WorkspacePanel({
   className,
@@ -79,7 +79,7 @@ export function WorkspaceSectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-violet-400/20 bg-[linear-gradient(100deg,rgba(139,92,246,0.22),rgba(14,165,233,0.1)_50%,transparent)] px-6 py-5 sm:px-7">
+    <div className="section-band flex flex-wrap items-start justify-between gap-4 border-b border-violet-400/20 bg-[linear-gradient(100deg,rgba(16,200,150,0.22),rgba(14,165,233,0.1)_50%,transparent)] px-6 py-5 sm:px-7">
       <div className="flex items-center gap-3.5">
         <span className="tint-icon tint-violet flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
           <BarChart3 className="h-5 w-5" />
@@ -105,7 +105,7 @@ export function WorkspaceModuleHeader({
   description: string;
 }) {
   return (
-    <CardHeader className="border-b border-violet-400/20 bg-[linear-gradient(100deg,rgba(139,92,246,0.2),rgba(244,63,94,0.08)_45%,transparent)] px-6 pt-5 pb-5">
+    <CardHeader className="section-band border-b border-violet-400/20 bg-[linear-gradient(100deg,rgba(16,200,150,0.2),rgba(244,63,94,0.08)_45%,transparent)] px-6 pt-5 pb-5">
       <p className="display-kicker gradient-text-spectrum">{kicker}</p>
       <CardTitle className="mt-2 font-display text-xl font-bold text-white/95">{title}</CardTitle>
       <CardDescription className="mt-1.5 text-sm leading-6 text-white/65">{description}</CardDescription>

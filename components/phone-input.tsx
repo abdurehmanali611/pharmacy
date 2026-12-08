@@ -93,6 +93,7 @@ const CountrySelect = ({
 
   return (
     <Popover
+      modal
       open={isOpen}
       modal
       onOpenChange={(open) => {

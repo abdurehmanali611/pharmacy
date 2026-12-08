@@ -13,7 +13,7 @@ export function PageHeader({ title, description, className, children }: PageHead
   return (
     <div
       className={cn(
-        "mb-6 flex flex-col gap-4 rounded-[1.75rem] border border-apex-orange/18 bg-[linear-gradient(120deg,rgba(168,85,247,0.12),rgba(13,11,43,0.82)_48%,rgba(15,42,88,0.55))] p-5 shadow-[inset_0_1px_0_rgba(233,213,255,0.1),0_18px_44px_-32px_rgba(0,0,0,0.7)] sm:flex-row sm:items-center sm:justify-between lg:p-6",
+        "section-band mb-6 flex flex-col gap-4 rounded-[1.75rem] border border-apex-orange/18 bg-[linear-gradient(120deg,rgba(16,200,150,0.12),rgb(var(--base-panel-rgb)/0.82)_48%,rgb(var(--base-main-2-rgb)/0.55))] p-5 shadow-[inset_0_1px_0_rgba(239,243,253,0.1),0_18px_44px_-32px_rgba(0,0,0,0.7)] sm:flex-row sm:items-center sm:justify-between lg:p-6",
         className,
       )}
     >

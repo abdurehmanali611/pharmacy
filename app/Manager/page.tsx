@@ -11,13 +11,14 @@ import { getBillingMe, Logout } from "@/lib/actions";
 export default function ManagerPage() {
   const router = useRouter();
 
+  // Set on <html> so that dialogs, sheets and menus pick up the manager colours too.
   useEffect(() => {
     let active = true;
 
     async function guard() {
       const token = localStorage.getItem("token");
       if (!token) {
-        router.replace("/Login");
+        router.replace("/");
         return;
       }
 
@@ -26,7 +27,7 @@ export default function ManagerPage() {
       if (mode === "denied" || period === "on_hold") {
         toast.error("This pharmacy is on billing hold. Contact Apex support.");
         await Logout();
-        router.replace("/Login");
+        router.replace("/");
         return;
       }
       if (mode === "payment_portal") {
@@ -45,7 +46,7 @@ export default function ManagerPage() {
         ) {
           toast.error("This pharmacy is on billing hold. Contact Apex support.");
           await Logout();
-          router.replace("/Login");
+          router.replace("/");
           return;
         }
         if (data.access_mode === "payment_portal") {

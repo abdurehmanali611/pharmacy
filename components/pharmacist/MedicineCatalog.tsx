@@ -495,8 +495,8 @@ export function MedicineCatalog({
       <Card
         key={String(medicine.id)}
         className={cn(
-          "flex flex-col overflow-hidden rounded-2xl border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.045),rgba(6,5,26,0.42))] transition-colors motion-safe:hover:translate-y-0 hover:border-apex-orange/30 hover:bg-white/6",
-          isSelected && "border-apex-orange/40 bg-[linear-gradient(145deg,rgba(168,85,247,0.075),rgba(6,5,26,0.48))] ring-1 ring-apex-orange/20",
+          "flex flex-col overflow-hidden rounded-2xl border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.045),rgb(var(--base-panel-rgb)/0.42))] transition-colors motion-safe:hover:translate-y-0 hover:border-apex-orange/30 hover:bg-white/6",
+          isSelected && "border-apex-orange/40 bg-[linear-gradient(145deg,rgba(16,200,150,0.075),rgb(var(--base-panel-rgb)/0.48))] ring-1 ring-apex-orange/20",
           expired && "border-red-400/20 opacity-75",
         )}
       >
@@ -510,7 +510,7 @@ export function MedicineCatalog({
             handleSingleOrder(medicine);
           }}
         >
-          <div className="group/medicine-image relative h-24 overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_35%,rgba(168,85,247,0.16),transparent_55%),linear-gradient(145deg,rgba(255,255,255,0.06),rgba(6,5,26,0.82))]">
+          <div className="group/medicine-image relative h-24 overflow-hidden rounded-xl border medicine-art">
             {medicine.image_url ? (
               <Image
                 src={medicine.image_url}
@@ -520,11 +520,11 @@ export function MedicineCatalog({
                 className="object-cover transition-transform duration-500 group-hover/medicine-image:scale-105"
               />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-apex-orange-light/70">
-                <span className="flex size-10 items-center justify-center rounded-xl border border-apex-orange/20 bg-[#0c0a2a]/65 shadow-[0_12px_35px_-18px_rgba(168,85,247,0.8)]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-white/20">
                   <Package className="size-5" />
                 </span>
-                <span className="text-[0.55rem] font-bold uppercase tracking-[0.18em] text-white/40">
+                <span className="text-[0.55rem] font-bold uppercase tracking-[0.18em] text-white">
                   Medicine
                 </span>
               </div>
@@ -639,7 +639,7 @@ export function MedicineCatalog({
           ) : null}
         </CardContent>
 
-        <CardFooter className="items-center justify-between gap-2 border-t border-white/8 bg-[#06051a]/35 p-3">
+        <CardFooter className="items-center justify-between gap-2 medicine-foot border-t p-3">
           <label
             className={cn(
               "flex items-center gap-2 text-xs font-medium",
@@ -657,7 +657,7 @@ export function MedicineCatalog({
             type="button"
             size="sm"
             variant="secondary"
-            className="gap-1.5 border-apex-orange/20 bg-apex-orange/10 text-apex-orange-light hover:border-apex-orange/35 hover:bg-apex-orange/15 hover:text-white"
+            className="gap-1.5 border-emerald-400 bg-emerald-600 bg-none text-white hover:bg-emerald-500 hover:text-white"
             disabled={loading || expired}
             onClick={() => handleSingleOrder(medicine)}
           >
@@ -688,7 +688,7 @@ export function MedicineCatalog({
     <Card className="workspace-panel-surface gap-3 rounded-[1.75rem] border-apex-orange/16 p-4 sm:gap-4 sm:p-6">
       <CardHeader className="flex flex-col gap-4 px-1 pt-1 sm:flex-row sm:items-center sm:justify-between sm:px-0 sm:pt-0">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-apex-orange/25 bg-apex-orange/10 text-apex-orange-light shadow-[inset_0_1px_0_rgba(233,213,255,0.08)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-apex-orange/25 bg-apex-orange/10 text-apex-orange-light shadow-[inset_0_1px_0_rgba(239,243,253,0.08)]">
             <Pill className="h-5 w-5" />
           </div>
           <div className="space-y-1.5">
@@ -705,7 +705,7 @@ export function MedicineCatalog({
         </div>
         <Button
           type="button"
-          className="h-10 shrink-0 gap-1.5 bg-[linear-gradient(135deg,var(--apex-orange),#7e22ce)] text-white shadow-[0_12px_30px_-18px_rgba(168,85,247,0.75)] hover:brightness-110"
+          className="h-10 shrink-0 gap-1.5 bg-[linear-gradient(135deg,var(--apex-orange),#059669)] text-white shadow-[0_12px_30px_-18px_rgba(16,200,150,0.75)] hover:brightness-110"
           disabled={loading || !selectedItems.length}
           onClick={handleBatchOrder}
         >
@@ -721,7 +721,7 @@ export function MedicineCatalog({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by medicine, supplier, or batch…"
-              className="h-11 rounded-xl border-white/10 bg-[#06051a]/65 pl-9 text-white placeholder:text-white/45 focus-visible:border-apex-orange/45 focus-visible:ring-apex-orange/20"
+              className="h-11 rounded-xl border-white/10 bg-[var(--base-panel)]/65 pl-9 text-white placeholder:text-white/45 focus-visible:border-apex-orange/45 focus-visible:ring-apex-orange/20"
             />
           </div>
           <div className="sm:w-72">
@@ -748,7 +748,7 @@ export function MedicineCatalog({
                 : "Try another category or clear your search."}
             </p>
             {availableMedicines.length === 0 ? (
-              <Button type="button" className="mt-4 bg-emerald-500 text-[#06231a] hover:bg-emerald-400" onClick={onGoToInventory}>
+              <Button type="button" className="mt-4 bg-none bg-emerald-500 text-[#06231a] hover:bg-emerald-400" onClick={onGoToInventory}>
                 Go to Inventory
               </Button>
             ) : null}
@@ -758,7 +758,7 @@ export function MedicineCatalog({
             {medicineGroups.map(({ key, entries }) =>
               entries.length > 1 ? (
                 <Collapsible key={key} className="col-span-full">
-                  <div className="overflow-hidden rounded-2xl border border-apex-orange/18 bg-[linear-gradient(135deg,rgba(168,85,247,0.07),rgba(13,11,43,0.8)_42%,rgba(6,5,26,0.92))] shadow-[inset_0_1px_0_rgba(233,213,255,0.05)]">
+                  <div className="overflow-hidden rounded-2xl border border-apex-orange/18 bg-[linear-gradient(135deg,rgba(16,200,150,0.07),rgb(var(--base-panel-rgb)/0.8)_42%,rgb(var(--base-panel-rgb)/0.92))] shadow-[inset_0_1px_0_rgba(239,243,253,0.05)]">
                     <CollapsibleTrigger asChild>
                       <button
                         type="button"
@@ -813,7 +813,7 @@ export function MedicineCatalog({
       </CardContent>
 
       {selectedItems.length > 0 ? (
-        <div className="sticky bottom-3 -mx-1 mt-5 rounded-2xl border border-apex-orange/20 bg-[linear-gradient(110deg,rgba(13,11,43,0.98),rgba(6,5,26,0.98))] px-4 py-3.5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:bottom-4 sm:mx-0 sm:px-5">
+        <div className="sticky bottom-3 -mx-1 mt-5 rounded-2xl border border-apex-orange/20 bg-[linear-gradient(110deg,rgb(var(--base-panel-rgb)/0.98),rgb(var(--base-panel-rgb)/0.98))] px-4 py-3.5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:bottom-4 sm:mx-0 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-apex-orange/12 text-apex-orange-light">
@@ -842,7 +842,7 @@ export function MedicineCatalog({
               </Button>
               <Button
                 type="button"
-                className="gap-1.5 bg-[linear-gradient(135deg,var(--apex-orange),#7e22ce)] text-white shadow-[0_12px_30px_-18px_rgba(168,85,247,0.75)] hover:brightness-110"
+                className="gap-1.5 bg-[linear-gradient(135deg,var(--apex-orange),#059669)] text-white shadow-[0_12px_30px_-18px_rgba(16,200,150,0.75)] hover:brightness-110"
                 disabled={loading}
                 onClick={handleBatchOrder}
               >
@@ -922,9 +922,9 @@ export function MedicineCatalog({
             if (loading) event.preventDefault();
           }}
         >
-          <DialogHeader className="border-b border-white/10 bg-[linear-gradient(100deg,rgba(168,85,247,0.22),rgba(236,72,153,0.1)_55%,transparent)] px-6 py-5 pr-14 text-left">
+          <DialogHeader className="border-b border-white/10 bg-[linear-gradient(100deg,rgba(16,200,150,0.22),rgba(56,189,248,0.1)_55%,transparent)] px-6 py-5 pr-14 text-left">
             <div className="flex items-center gap-3.5">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-fuchsia-300/35 bg-fuchsia-400/15 text-fuchsia-100 shadow-[0_10px_26px_-14px_rgba(217,70,239,0.9)]">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-fuchsia-300/35 bg-fuchsia-400/15 text-fuchsia-100 shadow-[0_10px_26px_-14px_rgba(6,182,212,0.9)]">
                 {orderType === "batch" ? <ShoppingBag className="size-6" /> : <ReceiptText className="size-6" />}
               </span>
               <div className="min-w-0">
@@ -939,7 +939,7 @@ export function MedicineCatalog({
           </DialogHeader>
 
           <div className="space-y-4 px-6 py-5">
-            <div className="rounded-2xl border border-cyan-300/25 bg-[linear-gradient(135deg,rgba(34,211,238,0.1),rgba(168,85,247,0.06))] p-3.5">
+            <div className="rounded-2xl border border-cyan-300/25 bg-[linear-gradient(135deg,rgba(34,211,238,0.1),rgba(16,200,150,0.06))] p-3.5">
               <p className="mb-2 flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-cyan-200">
                 <Percent className="size-3.5" />
                 Customer discount · optional
@@ -969,12 +969,12 @@ export function MedicineCatalog({
                   <div
                     key={medicine.id}
                     className={cn(
-                      "rounded-2xl border bg-[linear-gradient(145deg,rgba(255,255,255,0.05),rgba(6,5,26,0.5))] p-3.5",
+                      "rounded-2xl border bg-[linear-gradient(145deg,rgba(255,255,255,0.05),rgb(var(--base-panel-rgb)/0.5))] p-3.5",
                       over ? "border-red-400/45" : "border-white/12",
                     )}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-white/12 bg-[radial-gradient(ellipse_at_50%_35%,rgba(168,85,247,0.2),transparent_60%),#0c0a2a]">
+                      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-white/12 bg-[radial-gradient(ellipse_at_50%_35%,rgba(16,200,150,0.2),transparent_60%),var(--base-panel)]">
                         {medicine.image_url ? (
                           <Image src={medicine.image_url} alt={medicine.name} fill sizes="56px" className="object-cover" />
                         ) : (
@@ -1049,7 +1049,7 @@ export function MedicineCatalog({
               })}
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(236,72,153,0.1)_60%,rgba(10,8,40,0.6))]">
+            <div className="overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-[linear-gradient(135deg,rgba(16,200,150,0.2),rgba(56,189,248,0.1)_60%,rgb(var(--base-panel-rgb)/0.6))]">
               {orderSavings > 0.004 ? (
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-sm">
                   <span className="text-white/65">Subtotal</span>
@@ -1072,13 +1072,13 @@ export function MedicineCatalog({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 border-t border-white/10 bg-[#07061f]/60 px-6 py-4 sm:justify-end">
+          <DialogFooter className="mx-0 mb-0 gap-2 border-t border-white/10 bg-[var(--base-panel)]/60 px-6 py-4 sm:justify-end">
             <Button type="button" variant="outline" disabled={loading} onClick={() => setOrderDialogOpen(false)}>
               Cancel
             </Button>
             <Button
               type="button"
-              className="min-w-44 bg-[linear-gradient(120deg,#7439e0,#b82bd0_52%,#ea4466)] text-white shadow-[0_12px_28px_-14px_rgba(184,43,208,0.8)] hover:brightness-110"
+              className="min-w-44 bg-[linear-gradient(120deg,#0aa674,#0899c2_52%,#5b55f5)] text-white shadow-[0_12px_28px_-14px_rgba(6,182,212,0.8)] hover:brightness-110"
               disabled={loading || !orderItems.length || hasInsufficientStock}
               onClick={() => void handleConfirmOrder()}
             >

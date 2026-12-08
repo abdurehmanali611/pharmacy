@@ -28,6 +28,10 @@ export type ComboboxOption = {
   icon?: React.ReactNode;
   /** Optional count badge rendered on the right of the option. */
   count?: number;
+  /** MultiCombobox only: custom row in the list, in place of label and hint. */
+  content?: React.ReactNode;
+  /** MultiCombobox only: shown on the button when this is the one choice. */
+  selectedContent?: React.ReactNode;
 };
 
 /**
@@ -47,6 +51,7 @@ export function Combobox({
   id,
   align = "start",
   fullLabels = false,
+  modal = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -61,6 +66,8 @@ export function Combobox({
   align?: "start" | "center" | "end";
   /** Show every label in full (no ellipsis); the list grows to fit the longest one. */
   fullLabels?: boolean;
+  /** Set inside a dialog, otherwise the list cannot be scrolled with the wheel. */
+  modal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -79,6 +86,7 @@ export function Combobox({
 
   return (
     <Popover
+      modal={modal}
       open={open}
       onOpenChange={(next) => {
         if (disabled) return;
@@ -95,7 +103,7 @@ export function Combobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-11 w-full justify-between gap-2 border-white/12 bg-[#06051a]/80 font-normal text-white transition-colors hover:border-apex-orange/45 hover:bg-[#14263b] hover:text-white aria-expanded:border-apex-orange/50 aria-expanded:bg-[#14263b] aria-expanded:text-white",
+            "h-11 w-full justify-between gap-2 border-white/12 bg-[var(--base-panel)]/80 font-normal text-white transition-colors hover:border-apex-orange/45 hover:bg-[var(--base-panel)] hover:text-white aria-expanded:border-apex-orange/50 aria-expanded:bg-[var(--base-panel)] aria-expanded:text-white",
             className,
           )}
         >
@@ -115,7 +123,7 @@ export function Combobox({
       <PopoverContent
         align={align}
         className={cn(
-          "w-(--radix-popover-trigger-width) border-apex-orange/20 bg-[#0b0a28] p-1.5",
+          "w-(--radix-popover-trigger-width) border-apex-orange/20 bg-[var(--base-panel)] p-1.5",
           fullLabels && "w-auto min-w-(--radix-popover-trigger-width) max-w-[min(26rem,calc(100vw-2rem))]",
           contentClassName,
         )}
@@ -191,6 +199,7 @@ export function MultiCombobox({
   contentClassName,
   id,
   align = "start",
+  modal = false,
 }: {
   values: string[];
   onChange: (values: string[]) => void;
@@ -203,6 +212,7 @@ export function MultiCombobox({
   contentClassName?: string;
   id?: string;
   align?: "start" | "center" | "end";
+  modal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -218,9 +228,9 @@ export function MultiCombobox({
     });
   }, [options, query]);
 
-  const selectedLabels = options
-    .filter((option) => selectedSet.has(option.value))
-    .map((option) => option.label);
+  const selectedOptions = options.filter((option) => selectedSet.has(option.value));
+  const selectedLabels = selectedOptions.map((option) => option.label);
+  const onlyContent = selectedOptions.length === 1 ? selectedOptions[0].selectedContent : undefined;
 
   const toggle = (value: string) => {
     if (selectedSet.has(value)) {
@@ -232,6 +242,7 @@ export function MultiCombobox({
 
   return (
     <Popover
+      modal={modal}
       open={open}
       onOpenChange={(next) => {
         if (disabled) return;
@@ -248,17 +259,20 @@ export function MultiCombobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-11 w-full justify-between gap-2 border-white/12 bg-[#06051a]/80 font-normal text-white transition-colors hover:border-apex-orange/45 hover:bg-[#14263b] hover:text-white aria-expanded:border-apex-orange/50 aria-expanded:bg-[#14263b] aria-expanded:text-white",
+            "h-11 w-full justify-between gap-2 border-white/12 bg-[var(--base-panel)]/80 font-normal text-white transition-colors hover:border-apex-orange/45 hover:bg-[var(--base-panel)] hover:text-white aria-expanded:border-apex-orange/50 aria-expanded:bg-[var(--base-panel)] aria-expanded:text-white",
             className,
           )}
         >
           <span
             className={cn(
               "min-w-0 truncate text-left",
+              onlyContent ? "flex-1" : null,
               !selectedLabels.length && "text-white/40",
             )}
           >
-            {selectedLabels.length
+            {onlyContent
+              ? onlyContent
+              : selectedLabels.length
               ? selectedLabels.length <= 2
                 ? selectedLabels.join(", ")
                 : `${selectedLabels.length} medicines selected`
@@ -270,7 +284,7 @@ export function MultiCombobox({
       <PopoverContent
         align={align}
         className={cn(
-          "w-(--radix-popover-trigger-width) border-apex-orange/20 bg-[#0b0a28] p-1.5",
+          "w-(--radix-popover-trigger-width) border-apex-orange/20 bg-[var(--base-panel)] p-1.5",
           contentClassName,
         )}
       >
@@ -300,13 +314,17 @@ export function MultiCombobox({
                           isSelected ? "opacity-100" : "opacity-0",
                         )}
                       />
-                      <span className="flex min-w-0 flex-1 items-center gap-2 truncate">
-                        {option.icon}
-                        <span className="truncate">{option.label}</span>
-                        {option.hint ? (
-                          <span className="text-muted-foreground">· {option.hint}</span>
-                        ) : null}
-                      </span>
+                      {option.content ? (
+                        <span className="min-w-0 flex-1">{option.content}</span>
+                      ) : (
+                        <span className="flex min-w-0 flex-1 items-center gap-2 truncate">
+                          {option.icon}
+                          <span className="truncate">{option.label}</span>
+                          {option.hint ? (
+                            <span className="text-muted-foreground">· {option.hint}</span>
+                          ) : null}
+                        </span>
+                      )}
                     </CommandItem>
                   );
                 })}

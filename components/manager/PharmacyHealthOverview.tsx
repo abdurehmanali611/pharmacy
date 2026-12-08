@@ -160,11 +160,11 @@ export function PharmacyHealthOverview({
     const credit = medicines.reduce((s, m) => s + creditDue(m), 0);
 
     const factors = [
-      { key: "growth", label: "Sales growth", detail: `${wow.revenue >= 0 ? "+" : ""}${wow.revenue.toFixed(1)}% later half vs earlier half`, score: clamp(55 + wow.revenue * 1.2), icon: Rocket, color: "#a855f7" },
+      { key: "growth", label: "Sales growth", detail: `${wow.revenue >= 0 ? "+" : ""}${wow.revenue.toFixed(1)}% later half vs earlier half`, score: clamp(55 + wow.revenue * 1.2), icon: Rocket, color: "#10b981" },
       { key: "margin", label: "Profit margin", detail: `${margin.toFixed(1)}% in ${period.label}`, score: clamp(margin * 3.2), icon: Percent, color: "#22d3ee" },
       { key: "stock", label: "Stock health", detail: `${out} out · ${low} critical of ${medicines.length} lines`, score: clamp(100 - ((out + low * 0.5) / lines) * 160), icon: Layers, color: "#34d399" },
       { key: "expiry", label: "Expiry safety", detail: `${risky} item${risky === 1 ? "" : "s"} expire within 3 months`, score: clamp(100 - (risky / (stocked.length || 1)) * 180), icon: Hourglass, color: "#fbbf24" },
-      { key: "credit", label: "Credit health", detail: `${formatCurrency(credit)} owed to suppliers`, score: clamp(100 - (stockValue > 0 ? (credit / stockValue) * 160 : 0)), icon: Wallet, color: "#f472b6" },
+      { key: "credit", label: "Credit health", detail: `${formatCurrency(credit)} owed to suppliers`, score: clamp(100 - (stockValue > 0 ? (credit / stockValue) * 160 : 0)), icon: Wallet, color: "#fb8072" },
     ];
     const weights = [0.3, 0.2, 0.2, 0.15, 0.15];
     const score = Math.round(factors.reduce((s, f, i) => s + f.score * weights[i], 0));
@@ -248,21 +248,21 @@ export function PharmacyHealthOverview({
               <ComposedChart data={model.series} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="healthRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a855f7" stopOpacity={0.55} />
-                    <stop offset="100%" stopColor="#a855f7" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.55} />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.max(0, Math.ceil(model.series.length / 8) - 1)} />
-                <YAxis tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10 }} tickLine={false} axisLine={false} width={46} tickFormatter={(v) => (Math.abs(Number(v)) >= 1000 ? `${Math.round(Number(v) / 100) / 10}k` : `${v}`)} />
+                <XAxis dataKey="label" tick={{ fill: "var(--base-chart-text)", fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.max(0, Math.ceil(model.series.length / 8) - 1)} />
+                <YAxis tick={{ fill: "var(--base-chart-text)", fontSize: 10 }} tickLine={false} axisLine={false} width={46} tickFormatter={(v) => (Math.abs(Number(v)) >= 1000 ? `${Math.round(Number(v) / 100) / 10}k` : `${v}`)} />
                 <Tooltip
-                  contentStyle={{ background: "#0d0b2b", border: "1px solid rgba(168,85,247,0.4)", borderRadius: 12 }}
+                  contentStyle={{ background: "var(--base-panel)", border: "1px solid rgba(16,200,150,0.4)", borderRadius: 12 }}
                   formatter={(value, name) => [formatCurrency(Number(value)), String(name)]}
                 />
-                <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#c084fc" strokeWidth={2.5} fill="url(#healthRevenue)" />
+                <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#34d399" strokeWidth={2.5} fill="url(#healthRevenue)" />
                 <Line type="monotone" dataKey="profit" name="Profit" stroke="#34d399" strokeWidth={2.5} dot={false} />
                 <Line type="monotone" dataKey="average" name="Moving average" stroke="#fcd34d" strokeWidth={2} dot={false} />
-                <Line type="linear" dataKey="trend" name="Trend" stroke="#f9a8d4" strokeWidth={2} strokeDasharray="6 5" dot={false} />
+                <Line type="linear" dataKey="trend" name="Trend" stroke="#ffa99d" strokeWidth={2} strokeDasharray="6 5" dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -277,11 +277,11 @@ export function PharmacyHealthOverview({
           ["Units sold", trimNumber(model.totals.units), model.wow.units, "tint-cyan"],
           ["Sale lines", model.totals.sales.toLocaleString(), model.wow.sales, "tint-pink"],
         ].map(([label, value, delta, tint]) => (
-          <div key={label as string} className={cn("workspace-inner-surface p-4", tint as string)}>
+          <div key={label as string} className={cn("workspace-inner-surface solid-tile p-4", tint as string)}>
             <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">{label}</p>
             <p className="mt-2 font-display text-2xl font-bold tabular-nums text-white">{value as string}</p>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-white/60">
-              <Delta value={delta as number} /> later half vs earlier half
+              <span className="rounded-md bg-black/45 px-1.5 py-0.5"><Delta value={delta as number} /></span> later half vs earlier half
             </div>
           </div>
         ))}
@@ -304,7 +304,7 @@ export function PharmacyHealthOverview({
             </div>
             <p className="mt-2 text-sm font-bold text-white">{f.label}</p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${f.score}%`, background: `linear-gradient(90deg, ${f.color}, #f0abfc)` }} />
+              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${f.score}%`, background: `linear-gradient(90deg, ${f.color}, #7dd3fc)` }} />
             </div>
             <p className="mt-1.5 text-[11px] leading-snug text-white/55">{f.detail}</p>
           </div>

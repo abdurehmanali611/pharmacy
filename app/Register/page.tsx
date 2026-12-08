@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { SignupPendingApprovalScreen } from "@/components/billing/SignupPendingApprovalScreen";
 import {
   AUTH_BAND,
+  AUTH_BAND_TEXT,
   AUTH_BUTTON,
   AUTH_EYEBROW,
   AUTH_LINK,
@@ -88,18 +89,18 @@ function StepIndicator({ current }: { current: number }) {
               <span
                 className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300",
-                  done && "bg-apex-orange text-white",
+                  done && "bg-emerald-600 text-white",
                   active &&
-                    "scale-110 bg-apex-orange/15 text-apex-orange-light ring-1 ring-apex-orange/40",
-                  !done && !active && "bg-white/5 text-white/40",
+                    "scale-110 bg-emerald-500 text-white ring-2 ring-emerald-200",
+                  !done && !active && "border border-[var(--base-edge)] bg-[var(--base-deep-2)] text-[var(--base-chart-text)]",
                 )}
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
               </span>
               <span
                 className={cn(
-                  "truncate text-xs font-medium transition-colors duration-300",
-                  active ? "text-white/85" : "text-white/35",
+                  "truncate text-xs",
+                  active ? "font-bold text-emerald-300" : "font-medium text-[var(--base-chart-text)]",
                 )}
               >
                 {step.label}
@@ -108,7 +109,7 @@ function StepIndicator({ current }: { current: number }) {
             <div
               className={cn(
                 "h-0.5 w-full rounded-full transition-colors duration-500",
-                done || active ? "bg-apex-orange/45" : "bg-white/10",
+                done || active ? "bg-emerald-400" : "bg-[var(--base-border)]",
               )}
             />
           </li>
@@ -135,7 +136,7 @@ function SignupSection({
         <h2
           className={cn(
             "text-sm font-semibold tracking-wide uppercase",
-            tone === "cool" ? "text-sky-200/85" : "text-apex-orange-light/85",
+            tone === "cool" ? "text-cyan-200" : "text-emerald-300",
           )}
         >
           {title}
@@ -254,6 +255,11 @@ export default function RegisterPage() {
     });
   };
 
+  const forgetReceipt = useCallback(() => {
+    setReceipt(null);
+    setStep(0);
+  }, []);
+
   const setupLabel =
     setupFee == null || pricingLoading ? "…" : formatEtb(setupFee);
 
@@ -295,6 +301,7 @@ export default function RegisterPage() {
           paymentChannel={receipt.payment_channel}
           paymentTransactionRef={receipt.payment_transaction_ref}
           setupFeeEtb={receipt.setup_fee_etb}
+          onGone={forgetReceipt}
         />
       ) : (
         <Card className={cn("gap-0 py-0", AUTH_SIGNUP_CARD)}>
@@ -314,25 +321,25 @@ export default function RegisterPage() {
                 {copy.description}
               </CardDescription>
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div className="rounded-xl border border-apex-orange/15 bg-apex-orange/6 px-3.5 py-2.5">
-                  <p className="text-[10px] font-semibold tracking-wide text-white/45 uppercase">
+                <div className="rounded-xl bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
                     Setup fee
                   </p>
-                  <p className="mt-0.5 font-display text-lg font-semibold text-apex-orange-light">
+                  <p className="mt-0.5 font-display text-lg font-bold text-emerald-700">
                     {pricingLoading ? (
-                      <Loader2 className="inline size-5 animate-spin text-white/40" />
+                      <Loader2 className="inline size-5 animate-spin text-slate-400" />
                     ) : (
                       formatEtb(setupFee ?? 0)
                     )}
                   </p>
                 </div>
-                <div className="rounded-xl border border-sky-400/15 bg-sky-400/6 px-3.5 py-2.5">
-                  <p className="text-[10px] font-semibold tracking-wide text-white/45 uppercase">
+                <div className="rounded-xl bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">
                     Yearly
                   </p>
-                  <p className="mt-0.5 font-display text-lg font-semibold text-sky-200">
+                  <p className="mt-0.5 font-display text-lg font-bold text-indigo-700">
                     {pricingLoading ? (
-                      <Loader2 className="inline size-5 animate-spin text-white/40" />
+                      <Loader2 className="inline size-5 animate-spin text-slate-400" />
                     ) : (
                       formatEtb(yearlyFee ?? 0)
                     )}
@@ -416,18 +423,18 @@ export default function RegisterPage() {
                     title="Setup payment"
                     description="Pay the one-time setup fee, then confirm the transfer below."
                   >
-                    <div className="space-y-3.5 rounded-xl border border-white/10 bg-black/25 p-4">
+                    <div className="space-y-3.5 rounded-xl border border-[var(--base-edge)] bg-[var(--base-deep)] p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-semibold tracking-[0.16em] text-white/45 uppercase">
+                          <p className="text-[11px] font-semibold tracking-[0.16em] text-cyan-200 uppercase">
                             Apex Solution · CBE account
                           </p>
-                          <p className="mt-1 font-mono text-lg font-bold break-all text-apex-orange-light sm:text-xl">
+                          <p className="mt-1 font-mono text-lg font-bold break-all text-emerald-300 sm:text-xl">
                             {APEX_SOLUTION_CBE_ACCOUNT}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="text-[11px] font-semibold tracking-[0.16em] text-white/45 uppercase">
+                          <p className="text-[11px] font-semibold tracking-[0.16em] text-cyan-200 uppercase">
                             Amount
                           </p>
                           <p className="mt-1 font-display text-lg font-semibold text-white">
@@ -436,21 +443,21 @@ export default function RegisterPage() {
                         </div>
                       </div>
 
-                      <ol className="space-y-2 border-t border-white/8 pt-3.5 text-sm text-white/70">
+                      <ol className="space-y-2 border-t border-white/8 pt-3.5 text-sm text-[#dbe8ff]">
                         <li className="flex gap-2.5">
-                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-apex-orange/15 text-[11px] font-semibold text-apex-orange-light">
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
                             1
                           </span>
                           Transfer the amount to the CBE account above.
                         </li>
                         <li className="flex gap-2.5">
-                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-apex-orange/15 text-[11px] font-semibold text-apex-orange-light">
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
                             2
                           </span>
                           Copy the transaction reference from your receipt.
                         </li>
                         <li className="flex gap-2.5">
-                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-apex-orange/15 text-[11px] font-semibold text-apex-orange-light">
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
                             3
                           </span>
                           Select your payment channel and paste the reference below.
@@ -461,14 +468,14 @@ export default function RegisterPage() {
                       (yearlyFee != null && !pricingLoading) ? (
                         <div className="space-y-1 border-t border-white/8 pt-3.5">
                           {pricingDescription ? (
-                            <p className="text-xs leading-relaxed text-white/45">
+                            <p className="text-xs leading-relaxed text-[var(--base-chart-text)]">
                               {pricingDescription}
                             </p>
                           ) : null}
                           {yearlyFee != null && !pricingLoading ? (
-                            <p className="text-xs leading-relaxed text-white/45">
+                            <p className="text-xs leading-relaxed text-[var(--base-chart-text)]">
                               Yearly subscription after approval:{" "}
-                              <span className="font-medium text-white/75">
+                              <span className="font-bold text-emerald-300">
                                 {formatEtb(yearlyFee)}
                               </span>
                               .
@@ -527,7 +534,7 @@ export default function RegisterPage() {
                       description="Optional — who introduced you to Medicare?"
                     >
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium text-white/80">
+                        <Label className="text-sm font-medium text-[#dbe8ff]">
                           Sales agent (optional)
                         </Label>
                         <SalesAgentSelector
@@ -575,6 +582,7 @@ export default function RegisterPage() {
 
                 {step < lastStep ? (
                   <button
+                    key="proceed"
                     type="button"
                     onClick={() => void goNext()}
                     className={cn(
@@ -587,6 +595,7 @@ export default function RegisterPage() {
                   </button>
                 ) : (
                   <button
+                    key="submit"
                     type="submit"
                     disabled={loading}
                     className={cn(
@@ -606,9 +615,9 @@ export default function RegisterPage() {
           </CardContent>
 
           <CardFooter className={cn("justify-center border-t px-8 py-6", AUTH_BAND)}>
-            <p className={cn("flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm", AUTH_MUTED)}>
+            <p className={cn("flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm", AUTH_BAND_TEXT)}>
               <span>Already registered?</span>
-              <Link href="/Login" className={AUTH_LINK}>
+              <Link href="/" className={AUTH_LINK}>
                 Sign in
               </Link>
             </p>

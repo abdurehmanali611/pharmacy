@@ -27,7 +27,7 @@ export default function PharmacistPage() {
     async function guard() {
       const token = localStorage.getItem("token");
       if (!token) {
-        router.replace("/Login");
+        router.replace("/");
         return;
       }
 
@@ -36,7 +36,7 @@ export default function PharmacistPage() {
       if (mode === "payment_portal" || mode === "denied" || HARD_PERIODS.has(period)) {
         toast.error("Your pharmacy subscription needs attention. Ask your manager to renew.");
         await Logout();
-        router.replace("/Login");
+        router.replace("/");
         return;
       }
 
@@ -54,7 +54,7 @@ export default function PharmacistPage() {
             "Your pharmacy subscription needs attention. Ask your manager to renew.",
           );
           await Logout();
-          router.replace("/Login");
+          router.replace("/");
           return;
         }
         setReady(true);

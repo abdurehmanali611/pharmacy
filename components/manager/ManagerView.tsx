@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
 import { AppShell } from "@/components/chrome/AppShell";
+import { ChangePasswordButton } from "@/components/manager/ChangePasswordButton";
 import type { HeaderStat } from "@/components/chrome/AppShell";
 import type { AppNotification } from "@/components/chrome/HeaderActions";
 import { formatCurrency } from "@/lib/format";
@@ -28,7 +29,6 @@ import { SalesRulesSection } from "@/components/manager/sections/SalesRulesSecti
 import { SupplierManagementSection } from "@/components/manager/sections/SupplierManagementSection";
 import type { ManagerSectionKey } from "@/components/manager/types";
 import {
-  ChangePassword,
   createCashoutRecord,
   deleteCashoutRecord,
   createInvoiceRecord,
@@ -55,7 +55,6 @@ import {
   fetchQuantitySaleRules,
   fetchSuppliers,
   fetchUser,
-  importMedicinesExcel,
   Logout,
   type ApprovalRequiredMedicineData,
   type CashoutData,
@@ -75,7 +74,6 @@ import {
   addInvoice,
   addMedicine,
   addSupplier,
-  changePasswordWithConfirm,
 } from "@/lib/validations";
 
 export default function ManagerView() {
@@ -95,7 +93,6 @@ export default function ManagerView() {
   const [invoiceToEdit, setInvoiceToEdit] = useState<InvoiceData | null>(null);
   const [cashoutToEdit, setCashoutToEdit] = useState<CashoutData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [importingMedicines, setImportingMedicines] = useState(false);
   const [medicineCount, setMedicineCount] = useState(0);
   const [medicinePage, setMedicinePage] = useState(1);
   const [medicineSearch, setMedicineSearch] = useState("");
@@ -173,15 +170,6 @@ export default function ManagerView() {
     defaultValues: {
       amount: 0,
       reason: "",
-    },
-  });
-
-  const passwordForm = useForm<z.infer<typeof changePasswordWithConfirm>>({
-    resolver: zodResolver(changePasswordWithConfirm),
-    defaultValues: {
-      old_password: "",
-      new_password: "",
-      confirm_new_password: "",
     },
   });
 
@@ -280,7 +268,7 @@ export default function ManagerView() {
     setLoading(true);
     try {
       if (medicineToEdit) {
-        const saved = await EditMedicine({ ...data, id: medicineToEdit.id }, setLoading);
+        const saved = await EditMedicine({ ...data, id: medicineToEdit.id }, medicineToEdit, setLoading);
         // Keep the dialog open when the server refused the change, so nothing typed is lost.
         if (!saved) return;
         setMedicineToEdit(null);
@@ -333,16 +321,6 @@ export default function ManagerView() {
       setAllMedicines(medicineData ?? []);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleImportExcelMedicines = async (file: File) => {
-    setImportingMedicines(true);
-    try {
-      await importMedicinesExcel(file, setImportingMedicines);
-      await loadAll();
-    } finally {
-      setImportingMedicines(false);
     }
   };
 
@@ -466,19 +444,6 @@ export default function ManagerView() {
     }
   };
 
-  const handleChangePassword = async (data: z.infer<typeof changePasswordWithConfirm>) => {
-    setLoading(true);
-    try {
-      await ChangePassword(
-        { old_password: data.old_password, new_password: data.new_password },
-        setLoading,
-      );
-      passwordForm.reset();
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const pageMeta = getManagerPageMeta(selected);
 
   const headerStats: HeaderStat[] = (() => {
@@ -543,6 +508,7 @@ export default function ManagerView() {
       notifications={notifications}
       headerStats={headerStats}
       onRefresh={loadAll}
+      headerActions={<ChangePasswordButton />}
     >
       <div className="relative mx-auto max-w-352 space-y-5">
       {selected === "Report" ? (
@@ -581,7 +547,6 @@ export default function ManagerView() {
           exportMedicines={allMedicines}
           form={medicineForm}
           loading={loading}
-          importing={importingMedicines}
           medicineToEdit={medicineToEdit}
           medicines={medicines}
           medicineCount={medicineCount}
@@ -605,7 +570,6 @@ export default function ManagerView() {
           }}
           onDelete={handleDeleteMedicine}
           onEdit={handleEditMedicine}
-          onImport={handleImportExcelMedicines}
           onPageChange={setMedicinePage}
         />
       ) : null}
@@ -649,11 +613,9 @@ export default function ManagerView() {
 
       {selected === "credentials" ? (
         <CredentialManagementSection
-          passwordForm={passwordForm}
           pharmacists={pharmacists}
           loading={loading}
           onDeleteUser={handleDeleteCredential}
-          onChangePassword={handleChangePassword}
           onRefresh={loadAll}
         />
       ) : null}

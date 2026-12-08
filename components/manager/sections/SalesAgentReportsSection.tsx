@@ -34,6 +34,7 @@ import {
 } from "recharts";
 
 import { ExportMenu } from "@/components/manager/ExportMenu";
+import { AgentCell, AgentSheet } from "@/components/manager/report/AgentDetail";
 import { Chip, EmptyState, InitialsAvatar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import {
   matchesReportPeriod,
@@ -51,7 +52,20 @@ import { toNumber } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
 import { soldPacks, trimNumber } from "@/lib/packSelling";
 
-type AgentStats = {
+// Related measures share a column so the table never scrolls sideways; the
+// less important ones drop out on narrow screens and stay in the agent sheet.
+const BOARD_COLUMNS = [
+  ["#", "w-9"],
+  ["Sales agent", "w-[24%] max-sm:w-auto"],
+  ["Sales", "hidden md:table-cell"],
+  ["Revenue", "max-sm:w-[38%]"],
+  ["Profit", "hidden sm:table-cell"],
+  ["Discounts", "hidden lg:table-cell"],
+  ["Approvals", "hidden lg:table-cell"],
+  ["Last sale", "hidden xl:table-cell"],
+] as const;
+
+export type AgentStats = {
   key: string;
   name: string;
   username?: string;
@@ -87,7 +101,7 @@ const METRICS: { value: string; label: string; pick: (a: AgentStats) => number; 
   { value: "discount", label: "Discounts given", pick: (a) => a.discountGiven, money: true },
 ];
 
-const LINE_COLORS = ["#c084fc", "#22d3ee", "#f472b6", "#34d399", "#fbbf24", "#60a5fa"];
+const LINE_COLORS = ["#34d399", "#22d3ee", "#fb8072", "#34d399", "#fbbf24", "#60a5fa"];
 const MEDALS = ["from-amber-300 to-yellow-500", "from-slate-200 to-slate-400", "from-orange-300 to-amber-700"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -140,6 +154,7 @@ export function SalesAgentReportsSection({
   const [reportHalf, setReportHalf] = useState(() => (new Date().getMonth() < 6 ? "1" : "2"));
   const [metric, setMetric] = useState("revenue");
   const [ledgerAgent, setLedgerAgent] = useState("all");
+  const [detail, setDetail] = useState<{ a: AgentStats; rank: number } | null>(null);
   const [ledgerSearch, setLedgerSearch] = useState("");
 
   const inPeriod = (createdAt: string) =>
@@ -403,7 +418,7 @@ export function SalesAgentReportsSection({
           />
           <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
             {kpis.map((k) => (
-              <div key={k.label} className={cn("workspace-inner-surface relative flex min-h-36 w-64 shrink-0 snap-start flex-col justify-between p-4", k.tint)}>
+              <div key={k.label} className={cn("workspace-inner-surface solid-tile relative flex min-h-36 w-64 shrink-0 snap-start flex-col justify-between p-4", k.tint)}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">{k.label}</p>
                   <span className="tint-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -442,7 +457,7 @@ export function SalesAgentReportsSection({
                         "relative flex flex-col items-center justify-end gap-2 overflow-hidden rounded-3xl border p-5 text-center",
                         heights[rank],
                         rank === 0
-                          ? "border-amber-300/45 bg-[linear-gradient(180deg,rgba(251,191,36,0.2),rgba(168,85,247,0.1))] shadow-[0_20px_50px_-28px_rgba(251,191,36,0.9)]"
+                          ? "border-amber-300/45 bg-[linear-gradient(180deg,rgba(251,191,36,0.2),rgba(16,200,150,0.1))] shadow-[0_20px_50px_-28px_rgba(251,191,36,0.9)]"
                           : "border-white/12 bg-white/5",
                       )}
                     >
@@ -451,7 +466,7 @@ export function SalesAgentReportsSection({
                       </span>
                       <InitialsAvatar name={a.name} className={cn(rank === 0 ? "size-16 text-xl" : "size-12 text-base")} />
                       <p className="max-w-full truncate font-display text-base font-bold text-white">{a.name}</p>
-                      <p className="font-display text-xl font-bold tabular-nums text-white">{formatCurrency(a.revenue)}</p>
+                      <p className="font-display text-xl font-bold tabular-nums text-emerald-300">{formatCurrency(a.revenue)}</p>
                       <p className="text-xs text-white/60">{a.receipts} sales · {a.share.toFixed(0)}% of revenue</p>
                     </div>
                   );
@@ -469,12 +484,12 @@ export function SalesAgentReportsSection({
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={radar.rows} outerRadius="72%">
                       <PolarGrid stroke="rgba(255,255,255,0.14)" />
-                      <PolarAngleAxis dataKey="axis" tick={{ fill: "rgba(255,255,255,0.75)", fontSize: 11 }} />
+                      <PolarAngleAxis dataKey="axis" tick={{ fill: "var(--base-chart-text)", fontSize: 11 }} />
                       <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                       {radar.list.map((a, i) => (
                         <Radar key={a.key} name={a.name} dataKey={a.key} stroke={LINE_COLORS[i % LINE_COLORS.length]} fill={LINE_COLORS[i % LINE_COLORS.length]} fillOpacity={0.18} strokeWidth={2} />
                       ))}
-                      <Tooltip contentStyle={{ background: "#14103a", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, color: "#fff" }} />
+                      <Tooltip contentStyle={{ background: "var(--base-main)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, color: "#fff" }} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                     </RadarChart>
                   </ResponsiveContainer>
@@ -498,7 +513,7 @@ export function SalesAgentReportsSection({
                               key={h}
                               title={`${WEEKDAYS[d]} ${String(h).padStart(2, "0")}:00 · ${count} line${count === 1 ? "" : "s"}`}
                               className="aspect-square rounded-[3px] border border-white/5"
-                              style={{ background: count ? `rgba(168,85,247,${0.18 + (count / heat.max) * 0.82})` : "rgba(255,255,255,0.05)" }}
+                              style={{ background: count ? `rgba(16,200,150,${0.18 + (count / heat.max) * 0.82})` : "rgba(255,255,255,0.05)" }}
                             />
                           ))}
                         </div>
@@ -554,11 +569,11 @@ export function SalesAgentReportsSection({
                     </div>
                     <div className="h-3 overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-[linear-gradient(90deg,#a855f7,#f472b6,#fbbf24)] transition-[width] duration-500"
+                        className="h-full rounded-full bg-[linear-gradient(90deg,#10b981,#38bdf8,#fbbf24)] transition-[width] duration-500"
                         style={{ width: `${Math.max(2, (value / maxMetric) * 100)}%` }}
                       />
                     </div>
-                    <span className="w-28 text-right text-sm font-bold tabular-nums text-white">{fmt(value)}</span>
+                    <span className="w-28 text-right text-sm font-bold tabular-nums text-emerald-300">{fmt(value)}</span>
                   </div>
                 );
               })}
@@ -595,16 +610,16 @@ export function SalesAgentReportsSection({
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trend.rows} margin={{ top: 8, right: 16, left: 4, bottom: 0 }}>
                     <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="label" tick={{ fill: "var(--base-chart-text)", fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis
-                      tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
+                      tick={{ fill: "var(--base-chart-text)", fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                       width={52}
                       tickFormatter={(v) => (Math.abs(Number(v)) >= 1000 ? `${Math.round(Number(v) / 100) / 10}k` : `${v}`)}
                     />
                     <Tooltip
-                      contentStyle={{ background: "#0d0b2b", border: "1px solid rgba(168,85,247,0.4)", borderRadius: 12 }}
+                      contentStyle={{ background: "var(--base-panel)", border: "1px solid rgba(16,200,150,0.4)", borderRadius: 12 }}
                       formatter={(value) => formatCurrency(Number(value))}
                     />
                     <Legend />
@@ -622,50 +637,54 @@ export function SalesAgentReportsSection({
           {/* leaderboard */}
           <WorkspacePanel className="space-y-5 p-5 sm:p-6">
             <SectionTitle icon={Trophy} tint="amber" title="Leaderboard" subtitle="Every measure side by side" />
-            <div className="overflow-x-auto rounded-2xl border border-violet-300/25">
-              <Table>
+            <div className="overflow-hidden rounded-2xl border border-violet-300/25">
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="border-white/10 hover:bg-transparent">
-                    {["#", "Sales agent", "Sales", "Units", "Revenue", "Profit", "Avg sale", "Discounts", "Rule sales", "Held / approved", "Active days", "Last sale"].map((h) => (
-                      <TableHead key={h} className={tableHeadClass}>{h}</TableHead>
+                    {BOARD_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2 tracking-wider", width)}>{label}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {agents.map((a, i) => (
                     <TableRow key={a.key} className="border-white/8">
-                      <TableCell className="tabular-nums text-white/70">{i + 1}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <InitialsAvatar name={a.name} />
-                          <div className="min-w-0">
-                            <p className="truncate font-bold text-white">{a.name}</p>
-                            <p className="text-xs text-white/50">{a.removed ? "Former agent" : a.username ? `@${a.username}` : "—"}</p>
-                          </div>
+                      <TableCell className="px-2 py-2.5 font-bold tabular-nums !text-amber-300">{i + 1}</TableCell>
+                      <TableCell className="px-2 py-2.5">
+                        <AgentCell a={a} onOpen={() => setDetail({ a, rank: i + 1 })} />
+                      </TableCell>
+                      <TableCell className="hidden px-2 py-2.5 md:table-cell">
+                        <p className="truncate font-bold text-cyan-300">{a.receipts} sales</p>
+                        <p className="truncate text-xs text-sky-200">{trimNumber(a.units)} units</p>
+                      </TableCell>
+                      <TableCell className="px-2 py-2.5">
+                        <p className="truncate font-bold text-emerald-300" title={formatCurrency(a.revenue)}>{formatCurrency(a.revenue)}</p>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <div className="h-full rounded-full bg-[linear-gradient(90deg,#10b981,#38bdf8)]" style={{ width: `${a.share}%` }} />
                         </div>
                       </TableCell>
-                      <TableCell className="tabular-nums text-white/85">{a.receipts}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{trimNumber(a.units)}</TableCell>
-                      <TableCell>
-                        <div className="w-32 space-y-1">
-                          <p className="font-bold tabular-nums text-white">{formatCurrency(a.revenue)}</p>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                            <div className="h-full rounded-full bg-[linear-gradient(90deg,#a855f7,#f472b6)]" style={{ width: `${a.share}%` }} />
-                          </div>
-                        </div>
+                      <TableCell className="hidden px-2 py-2.5 sm:table-cell">
+                        <p className="truncate font-bold text-lime-300" title={formatCurrency(a.profit)}>{formatCurrency(a.profit)}</p>
+                        <p className="truncate text-xs text-sky-200" title={`Average sale ${formatCurrency(a.avgReceipt)}`}>avg {formatCurrency(a.avgReceipt)}</p>
                       </TableCell>
-                      <TableCell className="tabular-nums text-emerald-200">{formatCurrency(a.profit)}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{formatCurrency(a.avgReceipt)}</TableCell>
-                      <TableCell className="tabular-nums text-fuchsia-200">{a.discountGiven ? formatCurrency(a.discountGiven) : "—"}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{a.ruleLines}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{a.held ? `${a.settled}/${a.held}` : "—"}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{a.activeDays}</TableCell>
-                      <TableCell className="whitespace-nowrap text-white/70">{a.lastSale ? format(new Date(a.lastSale), "PP p") : "—"}</TableCell>
+                      <TableCell className="hidden px-2 py-2.5 lg:table-cell">
+                        <p className="truncate font-bold text-pink-300">{a.discountGiven ? formatCurrency(a.discountGiven) : "—"}</p>
+                        <p className="truncate text-xs text-sky-200">{a.ruleLines} rule sale{a.ruleLines === 1 ? "" : "s"}</p>
+                      </TableCell>
+                      <TableCell className="hidden px-2 py-2.5 lg:table-cell">
+                        <p className="truncate font-bold text-cyan-200">{a.held ? `${a.settled}/${a.held} ok` : "—"}</p>
+                        <p className="truncate text-xs text-sky-200">{a.activeDays} day{a.activeDays === 1 ? "" : "s"}</p>
+                      </TableCell>
+                      <TableCell className="hidden px-2 py-2.5 xl:table-cell">
+                        <p className="truncate font-semibold text-white">{a.lastSale ? format(new Date(a.lastSale), "MMM d, yyyy") : "—"}</p>
+                        <p className="truncate text-xs text-sky-200">{a.lastSale ? format(new Date(a.lastSale), "p") : ""}</p>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
+            <AgentSheet line={detail} onClose={() => setDetail(null)} />
           </WorkspacePanel>
 
           {/* agent cards */}
@@ -701,20 +720,20 @@ export function SalesAgentReportsSection({
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.share)}%`, background: `linear-gradient(90deg, ${accent}, #f472b6)` }} />
+                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.share)}%`, background: `linear-gradient(90deg, ${accent}, #38bdf8)` }} />
                     </div>
                     <span className="text-xs font-bold tabular-nums text-white/80">{a.share.toFixed(0)}% of revenue</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {[
-                      ["Revenue", formatCurrency(a.revenue)],
-                      ["Profit", formatCurrency(a.profit)],
-                      ["Units", trimNumber(a.units)],
-                      ["Avg sale", formatCurrency(a.avgReceipt)],
-                    ].map(([label, value]) => (
+                      ["Revenue", formatCurrency(a.revenue), "text-emerald-300"],
+                      ["Profit", formatCurrency(a.profit), "text-lime-300"],
+                      ["Units", trimNumber(a.units), "text-cyan-300"],
+                      ["Avg sale", formatCurrency(a.avgReceipt), "text-sky-200"],
+                    ].map(([label, value, color]) => (
                       <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
                         <p className="text-[0.6rem] font-bold uppercase tracking-wider text-white/50">{label}</p>
-                        <p className="truncate text-sm font-bold tabular-nums text-white">{value}</p>
+                        <p className={cn("truncate text-sm font-bold tabular-nums", color)}>{value}</p>
                       </div>
                     ))}
                   </div>
@@ -725,7 +744,7 @@ export function SalesAgentReportsSection({
                     <div className="flex h-12 items-end gap-0.5">
                       {a.hours.map((count, hour) => (
                         <div key={hour} title={`${String(hour).padStart(2, "0")}:00 · ${count} line${count === 1 ? "" : "s"}`} className="flex-1 rounded-sm bg-white/10" style={{ height: `${Math.max(8, (count / peak) * 100)}%` }}>
-                          <div className={cn("h-full w-full rounded-sm", count ? "bg-[linear-gradient(180deg,#22d3ee,#a855f7)]" : "")} />
+                          <div className={cn("h-full w-full rounded-sm", count ? "bg-[linear-gradient(180deg,#22d3ee,#10b981)]" : "")} />
                         </div>
                       ))}
                     </div>
@@ -774,12 +793,12 @@ export function SalesAgentReportsSection({
                     {ledger.map((p) => (
                       <TableRow key={p.id} className="border-white/8">
                         <TableCell className="whitespace-nowrap text-white/70">{format(new Date(p.created_at), "PP p")}</TableCell>
-                        <TableCell className="font-semibold text-white">{agentName(p)}</TableCell>
-                        <TableCell className="text-white/85">{p.medicine_name}</TableCell>
-                        <TableCell className="tabular-nums text-white/85">{p.quantity}{p.sale_unit === "loose" && p.unit_name ? <span className="ml-1 text-xs text-fuchsia-200/80">{p.unit_name}</span> : null}</TableCell>
-                        <TableCell className="tabular-nums text-white/85">{formatCurrency(toNumber(p.price))}</TableCell>
+                        <TableCell className="font-bold !text-white">{agentName(p)}</TableCell>
+                        <TableCell className="font-semibold !text-cyan-200">{p.medicine_name}</TableCell>
+                        <TableCell className="font-bold tabular-nums !text-cyan-300">{p.quantity}{p.sale_unit === "loose" && p.unit_name ? <span className="ml-1 text-xs text-fuchsia-200/80">{p.unit_name}</span> : null}</TableCell>
+                        <TableCell className="tabular-nums !text-sky-200">{formatCurrency(toNumber(p.price))}</TableCell>
                         <TableCell className="text-white/70">{p.customer_name || "—"}</TableCell>
-                        <TableCell className="font-bold tabular-nums text-white">{formatCurrency(toNumber(p.total_price))}</TableCell>
+                        <TableCell className="font-bold tabular-nums !text-emerald-300">{formatCurrency(toNumber(p.total_price))}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

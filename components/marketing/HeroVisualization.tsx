@@ -51,7 +51,7 @@ function HeroPanel({ className, children }: { className?: string; children: Reac
   return (
     <div
       className={cn(
-        "rounded-xl border border-white/14 bg-[#0a0826]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+        "rounded-xl border border-white/14 bg-[var(--base-panel)]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function HeroVisualization({ className }: { className?: string }) {
       {/* Balanced dual glow — warm + cool */}
       <div className="pointer-events-none absolute inset-0 -z-10 scale-105">
         <div className="absolute left-1/4 top-1/4 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.34),transparent_70%)] blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.38),transparent_70%)] blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(16,200,150,0.38),transparent_70%)] blur-3xl" />
       </div>
 
       {/* Floating alert card */}
@@ -125,17 +125,17 @@ export function HeroVisualization({ className }: { className?: string }) {
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
         }}
       >
-        <div className="overflow-hidden rounded-[1.35rem] border border-white/14 bg-[linear-gradient(160deg,rgba(255,255,255,0.06)_0%,rgba(13,11,43,0.95)_40%,rgba(6,5,26,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_50px_120px_-40px_rgba(0,0,0,0.9),0_0_60px_-20px_rgba(168,85,247,0.15)]">
+        <div className="overflow-hidden rounded-[1.35rem] border border-white/14 bg-[linear-gradient(160deg,rgba(255,255,255,0.06)_0%,rgb(var(--base-panel-rgb)/0.95)_40%,rgb(var(--base-panel-rgb)/0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_50px_120px_-40px_rgba(0,0,0,0.9),0_0_60px_-20px_rgba(16,200,150,0.15)]">
           <div className="overflow-hidden rounded-[calc(1.35rem-1px)]">
             {/* Browser chrome */}
-            <div className="flex items-center gap-3 border-b border-white/12 bg-[#0d0b2b] px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-white/12 bg-[var(--base-panel)] px-4 py-3">
               <div className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-400/90" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-300/90" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/90" />
               </div>
               <div className="flex flex-1 items-center justify-center">
-                <div className="flex w-full max-w-xs items-center gap-2 rounded-lg border border-white/12 bg-[#06051a] px-3 py-1.5">
+                <div className="flex w-full max-w-xs items-center gap-2 rounded-lg border border-white/12 bg-[var(--base-panel)] px-3 py-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   <span className="truncate text-[0.65rem] text-white/50">medicare.app / manager / reports</span>
                 </div>
@@ -143,9 +143,9 @@ export function HeroVisualization({ className }: { className?: string }) {
             </div>
 
             {/* App shell mock */}
-            <div className="grid min-h-[380px] grid-cols-[72px_1fr] bg-[#07061c] sm:min-h-[420px]">
+            <div className="grid min-h-[380px] grid-cols-[72px_1fr] bg-[var(--base-panel)] sm:min-h-[420px]">
               {/* Sidebar */}
-              <div className="border-r border-white/10 bg-[#090720] p-2">
+              <div className="border-r border-white/10 bg-[var(--base-panel)] p-2">
                 <div className="mx-auto mb-4 h-9 w-9 rounded-xl border border-apex-orange/30 bg-apex-orange/18" />
                 {[Package, BarChart3, ReceiptText, AlertTriangle].map((Icon, i) => (
                   <div
@@ -198,8 +198,8 @@ export function HeroVisualization({ className }: { className?: string }) {
                       <AreaChart data={salesData} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
                         <defs>
                           <linearGradient id="heroSalesFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#a855f7" stopOpacity={0.5} />
-                            <stop offset="100%" stopColor="#a855f7" stopOpacity={0.04} />
+                            <stop offset="0%" stopColor="#10b981" stopOpacity={0.5} />
+                            <stop offset="100%" stopColor="#10b981" stopOpacity={0.04} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
@@ -207,14 +207,14 @@ export function HeroVisualization({ className }: { className?: string }) {
                         <YAxis hide />
                         <Tooltip
                           contentStyle={{
-                            background: "#0d0b2b",
+                            background: "var(--base-panel)",
                             border: "1px solid rgba(255,255,255,0.15)",
                             borderRadius: 12,
                             fontSize: 11,
                           }}
                           labelStyle={{ color: "#fff" }}
                         />
-                        <Area type="monotone" dataKey="sales" stroke="#d8a4ff" strokeWidth={2} fill="url(#heroSalesFill)" />
+                        <Area type="monotone" dataKey="sales" stroke="#6ee7b7" strokeWidth={2} fill="url(#heroSalesFill)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -245,7 +245,7 @@ export function HeroVisualization({ className }: { className?: string }) {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={stockBars} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-              <Bar dataKey="qty" fill="#a855f7" radius={[4, 4, 0, 0]} opacity={0.9} />
+              <Bar dataKey="qty" fill="#10b981" radius={[4, 4, 0, 0]} opacity={0.9} />
               <XAxis dataKey="cat" tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 9 }} axisLine={false} tickLine={false} />
               <YAxis hide />
             </BarChart>

@@ -82,12 +82,12 @@ export default function PaymentVerificationPage() {
     const token = localStorage.getItem("token");
     const role = (localStorage.getItem("Role") || "").toLowerCase();
     if (!token) {
-      router.replace("/Login");
+      router.replace("/");
       return;
     }
     if (role !== "manager") {
       toast.error("Only managers can complete payment verification.");
-      router.replace("/Login");
+      router.replace("/");
       return;
     }
 
@@ -129,7 +129,7 @@ export default function PaymentVerificationPage() {
       if (paymentKind === "setup") {
         toast.message("You can sign in again after Apex approves setup.");
         localStorage.clear();
-        router.replace("/Login");
+        router.replace("/");
       }
     } catch (err: unknown) {
       toast.error(apiErrorDetail(err, "Failed to submit payment"));
@@ -151,7 +151,7 @@ export default function PaymentVerificationPage() {
         <p className="text-sm text-muted-foreground">Loading billing…</p>
       ) : (
         <div className="space-y-5">
-          <Card className="border-white/10 bg-white/5">
+          <Card className="border border-[var(--base-border)] bg-[var(--base-deep)]">
             <CardHeader className="pb-3">
               <CardDescription className="capitalize">{paymentKind} fee</CardDescription>
               <CardTitle className="text-3xl">{amount.toLocaleString()} ETB</CardTitle>
@@ -199,7 +199,7 @@ export default function PaymentVerificationPage() {
               className="w-full"
               onClick={async () => {
                 await Logout();
-                router.replace("/Login");
+                router.replace("/");
               }}
             >
               Sign out

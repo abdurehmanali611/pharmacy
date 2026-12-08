@@ -10,11 +10,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border-white/30 bg-[linear-gradient(120deg,#7c3aed_0%,#c026d3_50%,#f43f5e_100%)] bg-[length:150%_100%] bg-left text-white shadow-[0_8px_20px_-10px_rgba(192,38,211,0.55)] hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_12px_26px_-12px_rgba(244,63,94,0.5)]",
+          "border-white/30 bg-[linear-gradient(120deg,#0aa674_0%,#0899c2_50%,#5b55f5_100%)] bg-[length:150%_100%] bg-left text-white shadow-[0_8px_20px_-10px_rgba(6,182,212,0.55)] hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_12px_26px_-12px_rgba(37,99,235,0.5)]",
         outline:
           "border-violet-400/45 bg-violet-500/10 text-violet-50 backdrop-blur-sm hover:border-fuchsia-400/80 hover:bg-fuchsia-500/18 hover:text-white aria-expanded:bg-fuchsia-500/20 aria-expanded:text-white",
         secondary:
-          "border-cyan-300/40 bg-[linear-gradient(135deg,rgba(34,211,238,0.28),rgba(168,85,247,0.28))] text-cyan-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-0.5 hover:border-cyan-200/80 hover:shadow-[0_10px_24px_-12px_rgba(34,211,238,0.5)] aria-expanded:text-white",
+          "border-cyan-300/40 bg-[linear-gradient(135deg,rgba(34,211,238,0.28),rgba(16,200,150,0.28))] text-cyan-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-0.5 hover:border-cyan-200/80 hover:shadow-[0_10px_24px_-12px_rgba(34,211,238,0.5)] aria-expanded:text-white",
         ghost:
           "text-violet-100 hover:bg-violet-500/20 hover:text-white aria-expanded:bg-violet-500/20 aria-expanded:text-white",
         destructive:

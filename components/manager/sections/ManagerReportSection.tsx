@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   BadgeDollarSign,
   CalendarClock,
-  Flame,
   HandCoins,
   Hourglass,
   PackageX,
@@ -25,11 +24,12 @@ import { ManagerAnalyticsCharts } from "@/components/manager/ManagerAnalyticsCha
 import { PharmacyHealthOverview } from "@/components/manager/PharmacyHealthOverview";
 import { ExportMenu } from "@/components/manager/ExportMenu";
 import { ReportRuleImpact } from "@/components/manager/ReportRuleImpact";
-import { Chip, EmptyState, InitialsAvatar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
+import { CreditLedger } from "@/components/manager/report/CreditLedger";
+import { ExpiryWatch } from "@/components/manager/report/ExpiryWatch";
+import { Chip, EmptyState, SectionTitle } from "@/components/manager/kit";
 import { WorkspacePanel, WorkspaceSectionHeader, WorkspaceStat } from "@/components/manager/workspace";
 import { ReportDataTable } from "@/components/report/ReportDataTable";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type {
   CashoutData,
   InvoiceData,
@@ -43,7 +43,6 @@ import { formatCurrency } from "@/lib/format";
 import {
   creditDue,
   daysToExpiry,
-  EXPIRY_DOT_CLASSES,
   EXPIRY_TONE_CLASSES,
   expiryLabel,
   expiryTone,
@@ -51,28 +50,35 @@ import {
   stockCostValue,
   toNumber,
   totalCost,
-  type ExpiryTone,
 } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
 import { soldPacks, stockStatus, trimNumber } from "@/lib/packSelling";
 
 const purchaseColumns: ColumnDef<PurchaseData>[] = [
-  { accessorKey: "medicine_name", header: "Medicine" },
-  { accessorKey: "quantity", header: "Qty" },
+  {
+    accessorKey: "medicine_name",
+    header: "Medicine",
+    cell: ({ row }) => <span className="font-bold text-white">{row.original.medicine_name}</span>,
+  },
+  {
+    accessorKey: "quantity",
+    header: "Qty",
+    cell: ({ row }) => <span className="font-bold text-cyan-300">{row.original.quantity}</span>,
+  },
   {
     accessorKey: "total_price",
     header: "Revenue",
-    cell: ({ row }) => formatCurrency(row.original.total_price),
+    cell: ({ row }) => <span className="font-bold text-emerald-300">{formatCurrency(row.original.total_price)}</span>,
   },
   {
     accessorKey: "profit",
     header: "Profit",
-    cell: ({ row }) => formatCurrency(row.original.profit),
+    cell: ({ row }) => <span className="font-bold text-lime-300">{formatCurrency(row.original.profit)}</span>,
   },
   {
     accessorKey: "created_at",
     header: "Date",
-    cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString(),
+    cell: ({ row }) => <span className="text-sky-200">{new Date(row.original.created_at).toLocaleDateString()}</span>,
   },
 ];
 
@@ -238,7 +244,7 @@ function KpiCard({
   return (
     <div
       className={cn(
-        "workspace-inner-surface relative flex min-h-40 w-64 shrink-0 snap-start flex-col justify-between p-4",
+        "workspace-inner-surface solid-tile relative flex min-h-40 w-64 shrink-0 snap-start flex-col justify-between p-4",
         tint,
       )}
     >
@@ -258,14 +264,6 @@ function KpiCard({
     </div>
   );
 }
-
-const EXPIRY_FILTERS: { value: "all" | ExpiryTone; label: string; dot?: string }[] = [
-  { value: "all", label: "All" },
-  { value: "red", label: "≤ 1 month", dot: EXPIRY_DOT_CLASSES.red },
-  { value: "yellow", label: "≤ 3 months", dot: EXPIRY_DOT_CLASSES.yellow },
-  { value: "lime", label: "3–5 months", dot: EXPIRY_DOT_CLASSES.lime },
-  { value: "green", label: "5+ months", dot: EXPIRY_DOT_CLASSES.green },
-];
 
 export function ManagerReportSection({
   medicines,
@@ -301,8 +299,6 @@ export function ManagerReportSection({
   const [reportYear, setReportYear] = useState(() => String(new Date().getFullYear()));
   const [reportQuarter, setReportQuarter] = useState(() => String(Math.ceil((new Date().getMonth() + 1) / 3)));
   const [reportHalf, setReportHalf] = useState(() => (new Date().getMonth() < 6 ? "1" : "2"));
-  const [expiryFilter, setExpiryFilter] = useState<"all" | ExpiryTone>("all");
-  const [nowMs] = useState(() => Date.now());
 
   const yearOptions = useMemo(() => {
     const years = new Set([new Date().getFullYear()]);
@@ -388,7 +384,6 @@ export function ManagerReportSection({
   const expiredRows = expiryRows.filter((r) => r.tone === "expired");
   const liveRows = expiryRows.filter((r) => r.tone !== "expired");
   const nearRows = liveRows.filter((r) => r.tone === "red" || r.tone === "yellow");
-  const visibleLive = liveRows.filter((r) => expiryFilter === "all" || r.tone === expiryFilter);
 
   const sumValue = (rows: { value: number }[]) => rows.reduce((s, r) => s + r.value, 0);
   const nearValue = sumValue(nearRows);
@@ -405,11 +400,6 @@ export function ManagerReportSection({
     [medicines],
   );
   const totalCredit = creditLines.reduce((s, m) => s + creditDue(m), 0);
-  const creditBySupplier = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const m of creditLines) map.set(m.supplier_name || "Unknown", (map.get(m.supplier_name || "Unknown") ?? 0) + creditDue(m));
-    return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [creditLines]);
 
   const periodUnpaid = invoices.filter((invoice) => invoice.invoice_status === "unpaid" && inPeriod(invoice.invoice_date || invoice.created_at));
   const periodUnpaidTotal = periodUnpaid.reduce((s, i) => s + toNumber(i.invoice_amount), 0);
@@ -658,72 +648,7 @@ export function ManagerReportSection({
 
       <ReportRuleImpact purchases={filteredPurchases} pendingSales={filteredPending} ruleCounts={ruleCounts} />
 
-      {/* Expiry watch */}
-      <WorkspacePanel className="space-y-5 p-5 sm:p-6">
-        <SectionTitle
-          icon={CalendarClock}
-          tint="amber"
-          title="Expiry watch"
-          subtitle="Stock on hand by how soon it expires, closest first"
-          right={
-            <div className="flex flex-wrap gap-2">
-              {EXPIRY_FILTERS.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  onClick={() => setExpiryFilter(f.value)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition",
-                    expiryFilter === f.value
-                      ? "border-fuchsia-300/80 bg-fuchsia-400/30 text-white"
-                      : "border-white/15 bg-white/5 text-white/65 hover:border-fuchsia-300/50 hover:text-white",
-                  )}
-                >
-                  {f.dot ? <span className={cn("size-2 rounded-full", f.dot)} /> : null}
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          }
-        />
-        {visibleLive.length ? (
-          <div className="max-h-96 overflow-auto rounded-2xl border border-violet-300/25">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  {["Medicine", "Batch", "Expiry", "Time left", "In stock", "Value at cost"].map((h) => (
-                    <TableHead key={h} className={tableHeadClass}>{h}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visibleLive.map(({ m, days, tone, value }) => (
-                  <TableRow key={m.id} className="border-white/8">
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <span className={cn("size-2.5 shrink-0 rounded-full", EXPIRY_DOT_CLASSES[tone])} />
-                        <div>
-                          <p className="font-bold text-white">{m.name}</p>
-                          <p className="text-xs text-white/50">{m.supplier_name || "No supplier"}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-white/75">{m.batch_number || "—"}</TableCell>
-                    <TableCell className="text-white/85">{m.expiry_date ? format(parseISO(m.expiry_date), "PPP") : "—"}</TableCell>
-                    <TableCell>
-                      <Chip className={EXPIRY_TONE_CLASSES[tone]}>{expiryLabel(days)}</Chip>
-                    </TableCell>
-                    <TableCell className="tabular-nums text-white/85">{toNumber(m.quantity)} units</TableCell>
-                    <TableCell className="font-semibold tabular-nums text-white">{formatCurrency(value)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        ) : (
-          <EmptyState icon={CalendarClock} tint="emerald" title="Nothing in this range" description="No stocked items match this expiry window." />
-        )}
-      </WorkspacePanel>
+      <ExpiryWatch rows={liveRows} />
 
       <div className="grid gap-5 xl:grid-cols-2">
         {/* Expired */}
@@ -748,7 +673,7 @@ export function ManagerReportSection({
                   <div className="shrink-0 text-right">
                     <Chip className={EXPIRY_TONE_CLASSES.expired}>{expiryLabel(days)}</Chip>
                     <p className="mt-1 text-xs tabular-nums text-white/70">{toNumber(m.quantity)} units</p>
-                    <p className="text-sm font-bold tabular-nums text-red-100">{formatCurrency(value)}</p>
+                    <p className="text-sm font-bold tabular-nums text-rose-300">{formatCurrency(value)}</p>
                   </div>
                 </div>
               ))}
@@ -785,7 +710,7 @@ export function ManagerReportSection({
                   </div>
                   <div className="shrink-0 text-right">
                     <Chip className="border-fuchsia-300/50 bg-fuchsia-400/20 text-fuchsia-100">{l.quantity} units</Chip>
-                    <p className="mt-1 text-sm font-bold tabular-nums text-fuchsia-100">{formatCurrency(toNumber(l.value))}</p>
+                    <p className="mt-1 text-sm font-bold tabular-nums text-rose-300">{formatCurrency(toNumber(l.value))}</p>
                   </div>
                 </div>
               ))}
@@ -796,87 +721,7 @@ export function ManagerReportSection({
         </WorkspacePanel>
       </div>
 
-      {/* Credit ledger */}
-      <WorkspacePanel className="space-y-5 p-5 sm:p-6">
-        <SectionTitle
-          icon={HandCoins}
-          tint="cyan"
-          title="Credit ledger — pay the oldest first"
-          subtitle={`${creditLines.length} line${creditLines.length === 1 ? "" : "s"} on credit · ${formatCurrency(totalCredit)} outstanding`}
-        />
-        {creditLines.length ? (
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-            <div className="overflow-auto rounded-2xl border border-violet-300/25">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    {["Priority", "Medicine", "Supplier", "Age", "Paid", "Due"].map((h) => (
-                      <TableHead key={h} className={tableHeadClass}>{h}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {creditLines.map((m, index) => {
-                    const total = totalCost(m);
-                    const paid = paidAmount(m);
-                    const age = m.created_at ? Math.max(0, Math.round((nowMs - new Date(m.created_at).getTime()) / 86_400_000)) : 0;
-                    return (
-                      <TableRow key={m.id} className="border-white/8">
-                        <TableCell>
-                          {index === 0 ? (
-                            <Chip className="border-rose-300/60 bg-rose-400/25 text-rose-50">
-                              <Flame className="size-3" />
-                              Pay first
-                            </Chip>
-                          ) : (
-                            <Chip className="border-white/25 bg-white/8 text-white/80">#{index + 1}</Chip>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-bold text-white">{m.name}</p>
-                          <p className="text-xs text-white/50">Batch {m.batch_number || "—"}</p>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <InitialsAvatar name={m.supplier_name || "?"} className="size-8 rounded-xl text-[11px]" />
-                            <span className="text-white/85">{m.supplier_name || "—"}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="tabular-nums text-white/80">{age}d old</TableCell>
-                        <TableCell>
-                          <div className="w-44 space-y-1">
-                            <p className="whitespace-nowrap text-xs tabular-nums text-white/70">
-                              {formatCurrency(paid)} / {formatCurrency(total)}
-                            </p>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                              <div
-                                className="h-full rounded-full bg-[linear-gradient(90deg,#34d399,#22d3ee)]"
-                                style={{ width: `${total ? Math.min(100, (paid / total) * 100) : 0}%` }}
-                              />
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-bold tabular-nums text-rose-200">{formatCurrency(creditDue(m))}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            <div className="space-y-2">
-              <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-cyan-200">Owed per supplier</p>
-              {creditBySupplier.map(([name, amount]) => (
-                <div key={name} className="flex items-center justify-between gap-3 rounded-xl border border-cyan-300/25 bg-cyan-400/8 px-3 py-2">
-                  <span className="truncate text-sm font-semibold text-white/90">{name}</span>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-cyan-100">{formatCurrency(amount)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <EmptyState icon={HandCoins} tint="emerald" title="No credit outstanding" description="Every stock line is fully paid." />
-        )}
-      </WorkspacePanel>
+      <CreditLedger lines={creditLines} />
 
       {/* Sales intelligence */}
       <WorkspacePanel className="space-y-5 p-5 sm:p-6">
@@ -901,20 +746,20 @@ export function ManagerReportSection({
                   <BarChart data={topSellers.map((t) => ({ name: t.name, revenue: t.revenue, qty: t.qty }))} margin={{ top: 18, right: 8, left: 0, bottom: 4 }}>
                     <defs>
                       <linearGradient id="topSellerBar" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#f472b6" />
-                        <stop offset="100%" stopColor="#7c3aed" />
+                        <stop offset="0%" stopColor="#fb8072" />
+                        <stop offset="100%" stopColor="#059669" />
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: "rgba(255,255,255,0.75)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)} />
-                    <YAxis tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10 }} tickLine={false} axisLine={false} width={46} tickFormatter={(v) => (Math.abs(Number(v)) >= 1000 ? `${Math.round(Number(v) / 100) / 10}k` : `${v}`)} />
+                    <XAxis dataKey="name" tick={{ fill: "var(--base-chart-text)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)} />
+                    <YAxis tick={{ fill: "var(--base-chart-text)", fontSize: 10 }} tickLine={false} axisLine={false} width={46} tickFormatter={(v) => (Math.abs(Number(v)) >= 1000 ? `${Math.round(Number(v) / 100) / 10}k` : `${v}`)} />
                     <Tooltip
-                      cursor={{ fill: "rgba(168,85,247,0.12)" }}
-                      contentStyle={{ background: "#0d0b2b", border: "1px solid rgba(168,85,247,0.4)", borderRadius: 12 }}
+                      cursor={{ fill: "rgba(16,200,150,0.12)" }}
+                      contentStyle={{ background: "var(--base-panel)", border: "1px solid rgba(16,200,150,0.4)", borderRadius: 12 }}
                       formatter={(value, _name, item) => [`${formatCurrency(Number(value))} · ${(item?.payload as { qty: number }).qty} units`, "Revenue"]}
                     />
                     <Bar dataKey="revenue" fill="url(#topSellerBar)" radius={[10, 10, 0, 0]} maxBarSize={56}>
-                      <LabelList dataKey="revenue" position="top" fill="#f5d0fe" fontSize={10} formatter={(v) => formatCurrency(Number(v))} />
+                      <LabelList dataKey="revenue" position="top" fill="#e0f2fe" fontSize={10} formatter={(v) => formatCurrency(Number(v))} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
@@ -941,11 +786,11 @@ export function ManagerReportSection({
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: "rgba(255,255,255,0.75)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)} />
-                    <YAxis tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10 }} tickLine={false} axisLine={false} width={34} allowDecimals={false} />
+                    <XAxis dataKey="name" tick={{ fill: "var(--base-chart-text)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)} />
+                    <YAxis tick={{ fill: "var(--base-chart-text)", fontSize: 10 }} tickLine={false} axisLine={false} width={34} allowDecimals={false} />
                     <Tooltip
                       cursor={{ fill: "rgba(251,191,36,0.1)" }}
-                      contentStyle={{ background: "#0d0b2b", border: "1px solid rgba(251,191,36,0.4)", borderRadius: 12 }}
+                      contentStyle={{ background: "var(--base-panel)", border: "1px solid rgba(251,191,36,0.4)", borderRadius: 12 }}
                     />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="sold" name="Sold" fill="url(#slowSoldBar)" radius={[8, 8, 0, 0]} maxBarSize={30}>

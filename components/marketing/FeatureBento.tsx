@@ -27,11 +27,11 @@ const inventoryTrend = [
 ];
 
 const stockByCategory = [
-  { name: "Pain", qty: 88, fill: "#d8a4ff" },
-  { name: "Anti", qty: 62, fill: "#a855f7" },
+  { name: "Pain", qty: 88, fill: "#6ee7b7" },
+  { name: "Anti", qty: 62, fill: "#10b981" },
   { name: "Malaria", qty: 45, fill: "#c97812" },
-  { name: "Vitamins", qty: 91, fill: "#d8a4ff" },
-  { name: "Other", qty: 54, fill: "#a855f7" },
+  { name: "Vitamins", qty: 91, fill: "#6ee7b7" },
+  { name: "Other", qty: 54, fill: "#10b981" },
 ];
 
 const alerts = [
@@ -45,7 +45,7 @@ function BentoPanel({ className, children }: { className?: string; children: Rea
   return (
     <div
       className={cn(
-        "rounded-xl border border-white/14 bg-[#0a0826]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+        "rounded-xl border border-white/14 bg-[var(--base-panel)]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
         className,
       )}
     >
@@ -71,8 +71,8 @@ function InventoryRadarVisual() {
             <AreaChart data={inventoryTrend} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
               <defs>
                 <linearGradient id="stockFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#a855f7" stopOpacity={0.55} />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity={0.05} />
+                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.55} />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity={0.05} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
@@ -85,7 +85,7 @@ function InventoryRadarVisual() {
               <YAxis hide domain={[800, 1250]} />
               <Tooltip
                 contentStyle={{
-                  background: "#0d0b2b",
+                  background: "var(--base-panel)",
                   border: "1px solid rgba(255,255,255,0.15)",
                   borderRadius: 10,
                   fontSize: 11,
@@ -96,7 +96,7 @@ function InventoryRadarVisual() {
               <Area
                 type="monotone"
                 dataKey="stock"
-                stroke="#d8a4ff"
+                stroke="#6ee7b7"
                 strokeWidth={2}
                 fill="url(#stockFill)"
               />
@@ -153,7 +153,7 @@ function MiniBarChart() {
             <YAxis hide />
             <Tooltip
               contentStyle={{
-                background: "#0d0b2b",
+                background: "var(--base-panel)",
                 border: "1px solid rgba(255,255,255,0.15)",
                 borderRadius: 10,
                 fontSize: 10,
@@ -174,7 +174,7 @@ function MiniBarChart() {
 function MiniSearchUI() {
   return (
     <BentoPanel className="space-y-2">
-      <div className="flex items-center gap-2 rounded-lg border border-white/12 bg-[#06051a] px-3 py-2">
+      <div className="flex items-center gap-2 rounded-lg border border-white/12 bg-[var(--base-panel)] px-3 py-2">
         <Search className="h-3.5 w-3.5 text-apex-orange-light" />
         <span className="text-xs text-white/50">Paracetamol...</span>
       </div>
@@ -298,7 +298,7 @@ export function FeatureBento() {
           <div
             key={cell.title}
             className={cn(
-              `tint-${CELL_HUES[cellIndex % CELL_HUES.length]} group flex flex-col overflow-hidden rounded-[1.75rem] border border-[rgb(var(--tint)/0.4)] bg-[radial-gradient(ellipse_90%_70%_at_100%_0%,rgb(var(--tint)/0.22),transparent_65%),linear-gradient(160deg,rgba(255,255,255,0.07)_0%,rgba(13,11,43,0.92)_45%,rgba(6,5,26,0.98)_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-30px_rgb(var(--tint)/0.55)] transition duration-300 hover:-translate-y-1 hover:border-[rgb(var(--tint)/0.75)] hover:shadow-[0_28px_70px_-26px_rgb(var(--tint)/0.8)] lg:p-6`,
+              `tint-${CELL_HUES[cellIndex % CELL_HUES.length]} group flex flex-col overflow-hidden rounded-[1.75rem] border border-[rgb(var(--tint)/0.4)] bg-[radial-gradient(ellipse_90%_70%_at_100%_0%,rgb(var(--tint)/0.22),transparent_65%),linear-gradient(160deg,rgba(255,255,255,0.07)_0%,rgb(var(--base-panel-rgb)/0.92)_45%,rgb(var(--base-panel-rgb)/0.98)_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-30px_rgb(var(--tint)/0.55)] transition duration-300 hover:-translate-y-1 hover:border-[rgb(var(--tint)/0.75)] hover:shadow-[0_28px_70px_-26px_rgb(var(--tint)/0.8)] lg:p-6`,
               cell.span,
               cell.tall && "lg:row-span-2",
             )}

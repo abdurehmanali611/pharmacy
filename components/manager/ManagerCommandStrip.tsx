@@ -82,7 +82,7 @@ export function ManagerCommandStrip({
       {items.map((item) => (
         <WorkspaceInnerPanel
           key={item.label}
-          className={cn("workspace-inner-surface p-3", item.tint)}
+          className={cn("workspace-inner-surface solid-tile p-3", item.tint)}
         >
           <div className="flex items-center gap-2">
             <item.icon className={cn("h-3.5 w-3.5 shrink-0", item.tone)} />

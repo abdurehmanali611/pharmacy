@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { Mail, Pencil, Phone, Truck } from "lucide-react";
+import { Mail, Pencil, Phone, Plus, Truck } from "lucide-react";
 import type { z } from "zod";
 
 import CustomFormField, { formFieldTypes } from "@/components/customFormField";
-import { Chip, EmptyState, InitialsAvatar, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
+import { EmptyState, InitialsAvatar, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import { ExportMenu } from "@/components/manager/ExportMenu";
-import { SupplierMedicinesHoverDetail } from "@/components/manager/SupplierMedicinesHoverDetail";
+import { SupplierCell, SupplierSheet, supplierTotals, type SupplierRecord } from "@/components/manager/report/SupplierDetail";
 import { BatchSupplierDialog } from "@/components/manager/batch/BatchSupplierDialog";
 import { paginateItems, TablePagination } from "@/components/manager/TablePagination";
 import {
@@ -27,12 +27,23 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addSupplier } from "@/lib/validations";
+import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { InvoiceData, MedicineData, SupplierData } from "@/lib/actions";
 
-const SUPPLIER_PAGE_SIZE = 4;
+const SUPPLIER_PAGE_SIZE = 10;
+const PILL = "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.68rem] font-bold tabular-nums";
+
+// Contact drops out on narrow screens; the detail sheet keeps it.
+const SUPPLIER_COLUMNS = [
+  ["Supplier", "w-[38%] max-md:w-auto"],
+  ["Contact", "hidden md:table-cell"],
+  ["Owed", "max-sm:w-[34%]"],
+  ["Actions", "w-[5.5rem] text-right"],
+] as const;
+
 const supplierEditControlClass =
-  "h-11 rounded-lg border-white/14 bg-[#120f3a] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
+  "h-11 rounded-lg border-white/14 bg-[var(--base-main)] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
 const supplierEditLabelClass = "text-xs font-semibold text-white/65";
 
 export function SupplierManagementSection({
@@ -63,6 +74,8 @@ export function SupplierManagementSection({
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [adding, setAdding] = useState(false);
+  const [detail, setDetail] = useState<SupplierRecord | null>(null);
 
   const filteredSuppliers = suppliers.filter((supplier) => {
     const hasMedicines = medicines.some((m) => m.supplier_name === supplier.supplier_name);
@@ -88,7 +101,9 @@ export function SupplierManagementSection({
     <div className="flex flex-col gap-6">
       {supplierToEdit ? (
         <Dialog open onOpenChange={(open) => { if (!open) onCancelEdit(); }}>
-          <DialogContent className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-3xl">
+          <DialogContent
+            onInteractOutside={(event) => event.preventDefault()}
+            className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-3xl">
             <DialogHeader className="border-b border-white/10 px-6 py-5 pr-14">
               <div className="flex items-center gap-3">
                 <span className="tint-icon tint-teal flex size-10 shrink-0 items-center justify-center rounded-xl">
@@ -142,9 +157,7 @@ export function SupplierManagementSection({
             </form>
           </DialogContent>
         </Dialog>
-      ) : (
-        <BatchSupplierDialog onSuccess={onRefresh} />
-      )}
+      ) : null}
 
       <Card className={cn(workspacePanelClass, "overflow-hidden p-0")}>
         <CardContent className="space-y-5 p-5 sm:p-6">
@@ -154,6 +167,15 @@ export function SupplierManagementSection({
             title="Supplier records"
             subtitle={`Showing ${filteredSuppliers.length} of ${suppliers.length} · linked medicines and invoices`}
             right={
+              <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                className="gap-1.5 bg-none bg-emerald-400 font-bold text-[#06231a] hover:bg-emerald-300"
+                onClick={() => setAdding(true)}
+              >
+                <Plus className="size-4" />
+                Add supplier
+              </Button>
               <ExportMenu
                 pdf={false}
                 build={() => ({
@@ -186,6 +208,7 @@ export function SupplierManagementSection({
                   ],
                 })}
               />
+              </div>
             }
           />
           <ListToolbar
@@ -208,13 +231,13 @@ export function SupplierManagementSection({
               { value: "unlinked", label: "No linked records" },
             ]}
           />
-          <div className={cn(workspaceInnerPanelClass, "overflow-x-auto")}>
-          <Table>
+          <div className={cn(workspaceInnerPanelClass, "overflow-hidden")}>
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow className="border-white/10 hover:bg-transparent">
-                {["Supplier", "Contact", "Medicines", "Invoices", "Actions"].map((header) => (
-                  <TableHead key={header} className={tableHeadClass}>
-                    {header}
+                {SUPPLIER_COLUMNS.map(([label, width]) => (
+                  <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                    {label}
                   </TableHead>
                 ))}
               </TableRow>
@@ -222,42 +245,52 @@ export function SupplierManagementSection({
             <TableBody>
               {pagedSuppliers.length ? (
                 pagedSuppliers.map((supplier) => {
-                  const supplierMedicines = medicines.filter((medicine) => medicine.supplier_name === supplier.supplier_name);
-                  const supplierInvoices = invoices.filter((invoice) => invoice.supplier_name === supplier.supplier_name);
+                  const record: SupplierRecord = {
+                    supplier,
+                    medicines: medicines.filter((medicine) => medicine.supplier_name === supplier.supplier_name),
+                    invoices: invoices.filter((invoice) => invoice.supplier_name === supplier.supplier_name),
+                  };
+                  const { stockOwed, invoiceOwed } = supplierTotals(record);
 
                   return (
                     <TableRow key={supplier.id} className="border-white/8">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <InitialsAvatar name={supplier.supplier_name} />
-                          <p className="truncate font-bold text-white">{supplier.supplier_name}</p>
+                      <TableCell className="px-2.5 py-2.5">
+                        <SupplierCell record={record} onOpen={() => setDetail(record)} />
+                        <div className="mt-1.5 flex flex-wrap gap-1 sm:pl-11">
+                          <span className={cn(PILL, record.medicines.length ? "border-cyan-300/50 bg-cyan-400/15 text-cyan-200" : "border-white/20 bg-white/8 text-sky-200")}>
+                            {record.medicines.length} medicine{record.medicines.length === 1 ? "" : "s"}
+                          </span>
+                          <span className={cn(PILL, record.invoices.length ? "border-violet-300/50 bg-violet-400/15 text-violet-200" : "border-white/20 bg-white/8 text-sky-200")}>
+                            {record.invoices.length} invoice{record.invoices.length === 1 ? "" : "s"}
+                          </span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <p className="flex items-center gap-1.5 text-white/90">
-                            <Phone className="size-3.5 text-cyan-300" />
-                            {supplier.supplier_phone || "No phone"}
-                          </p>
-                          <p className="flex items-center gap-1.5 text-xs text-white/55">
-                            <Mail className="size-3.5 text-pink-300" />
-                            {supplier.supplier_email || "No email"}
-                          </p>
-                        </div>
+                      <TableCell className="hidden px-2.5 py-2.5 md:table-cell">
+                        <p className="flex items-center gap-1.5 font-semibold text-white">
+                          <Phone className="size-3.5 shrink-0 text-emerald-300" />
+                          <span className="truncate">{supplier.supplier_phone || "No phone"}</span>
+                        </p>
+                        <p className="flex items-center gap-1.5 text-xs text-sky-200">
+                          <Mail className="size-3.5 shrink-0 text-cyan-300" />
+                          <span className="truncate" title={supplier.supplier_email}>{supplier.supplier_email || "No email"}</span>
+                        </p>
                       </TableCell>
-                      <TableCell>
-                        <SupplierMedicinesHoverDetail
-                          supplier={supplier}
-                          medicines={supplierMedicines}
-                        />
+                      <TableCell className="px-2.5 py-2.5">
+                        {stockOwed || invoiceOwed ? (
+                          <>
+                            <p className="truncate font-bold text-rose-300" title="Owed on stock">
+                              Stock {formatCurrency(stockOwed)}
+                            </p>
+                            <p className="truncate text-xs font-semibold text-amber-300" title="Unpaid invoices">
+                              Invoices {formatCurrency(invoiceOwed)}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="truncate font-bold text-emerald-300">Nothing owed</p>
+                        )}
                       </TableCell>
-                      <TableCell>
-                        <Chip seed={supplierInvoices.length ? "invoice" : "none"} className={supplierInvoices.length ? "" : "border-white/20 bg-white/8 text-white/60"}>
-                          {supplierInvoices.length} {supplierInvoices.length === 1 ? "invoice" : "invoices"}
-                        </Chip>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="px-1.5 py-2.5">
+                        <div className="flex items-center justify-end gap-1">
                           <Button
                             size="icon-sm"
                             variant="outline"
@@ -281,12 +314,12 @@ export function SupplierManagementSection({
                 })
               ) : (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="p-4">
+                  <TableCell colSpan={SUPPLIER_COLUMNS.length} className="whitespace-normal p-4">
                     <EmptyState
                       icon={Truck}
                       tint="teal"
                       title={suppliers.length ? "No suppliers match" : "No suppliers added yet"}
-                      description={suppliers.length ? "Try another search or filter." : "Add your first supplier above to see it here."}
+                      description={suppliers.length ? "Try another search or filter." : "Use Add supplier to create the first one."}
                     />
                   </TableCell>
                 </TableRow>
@@ -307,6 +340,8 @@ export function SupplierManagementSection({
         </CardContent>
       </Card>
 
+      <BatchSupplierDialog open={adding} onOpenChange={setAdding} onSuccess={onRefresh} />
+      <SupplierSheet record={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }

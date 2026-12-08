@@ -179,16 +179,16 @@ export async function exportPdf(doc: ExportDocument) {
   const bottomLimit = footerTop - 14;
 
   const NAVY: [number, number, number] = [15, 23, 42];
-  const VIOLET: [number, number, number] = [109, 40, 217];
-  const INK: [number, number, number] = [30, 27, 75];
+  const BRAND: [number, number, number] = [15, 118, 110];
+  const INK: [number, number, number] = [15, 46, 56];
 
   // ---------- header band ----------
   const bandH = 92;
   pdf.setFillColor(...NAVY);
   pdf.rect(0, 0, pageW, bandH, "F");
-  pdf.setFillColor(...VIOLET);
+  pdf.setFillColor(...BRAND);
   pdf.rect(0, 0, pageW * 0.62, 5, "F");
-  pdf.setFillColor(192, 38, 211);
+  pdf.setFillColor(2, 132, 199);
   pdf.rect(pageW * 0.62, 0, pageW * 0.26, 5, "F");
   pdf.setFillColor(34, 211, 238);
   pdf.rect(pageW * 0.88, 0, pageW * 0.12, 5, "F");
@@ -208,7 +208,7 @@ export async function exportPdf(doc: ExportDocument) {
   if (pharmacy) {
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(8.5);
-    pdf.setTextColor(196, 181, 253);
+    pdf.setTextColor(153, 246, 228);
     pdf.text(pharmacy.toUpperCase(), textX, 32, { charSpace: 1 });
   }
   pdf.setFont("helvetica", "bold");
@@ -238,7 +238,7 @@ export async function exportPdf(doc: ExportDocument) {
   }
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
-  pdf.setTextColor(165, 180, 252);
+  pdf.setTextColor(125, 211, 252);
   pdf.text("Generated", dateRight, 44, { align: "right" });
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10);
@@ -259,9 +259,9 @@ export async function exportPdf(doc: ExportDocument) {
     const cardW = (contentW - gap * (cols - 1)) / cols;
     const cardH = 48;
     const accents: [number, number, number][] = [
-      [124, 58, 237],
+      [13, 148, 136],
       [8, 145, 178],
-      [219, 39, 119],
+      [221, 70, 54],
       [5, 150, 105],
       [217, 119, 6],
       [37, 99, 235],
@@ -272,8 +272,8 @@ export async function exportPdf(doc: ExportDocument) {
       const x = margin + col * (cardW + gap);
       const top = y + row * (cardH + gap);
       const [r, g, b] = accents[i % accents.length];
-      pdf.setFillColor(250, 249, 255);
-      pdf.setDrawColor(226, 222, 250);
+      pdf.setFillColor(247, 253, 252);
+      pdf.setDrawColor(204, 236, 232);
       pdf.roundedRect(x, top, cardW, cardH, 7, 7, "FD");
       pdf.setFillColor(r, g, b);
       pdf.roundedRect(x, top + 8, 3.5, cardH - 16, 1.7, 1.7, "F");
@@ -307,7 +307,7 @@ export async function exportPdf(doc: ExportDocument) {
         pdf.addPage();
         y = margin;
       }
-      pdf.setFillColor(...VIOLET);
+      pdf.setFillColor(...BRAND);
       pdf.roundedRect(margin, y - 11, 4, 15, 2, 2, "F");
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(12.5);
@@ -315,7 +315,7 @@ export async function exportPdf(doc: ExportDocument) {
       pdf.text(section.heading, margin + 11, y);
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8.5);
-      pdf.setTextColor(120, 113, 160);
+      pdf.setTextColor(90, 122, 128);
       pdf.text(`${section.rows.length} row${section.rows.length === 1 ? "" : "s"}`, pageW - margin, y, { align: "right" });
       y += 9;
     }
@@ -328,9 +328,9 @@ export async function exportPdf(doc: ExportDocument) {
       head: [section.columns.map((c) => c.header)],
       body,
       theme: "plain",
-      styles: { font: "helvetica", fontSize: 8.5, cellPadding: { top: 5, bottom: 5, left: 6, right: 6 }, textColor: INK, overflow: "linebreak", lineColor: [233, 230, 247], lineWidth: 0 },
-      headStyles: { fillColor: VIOLET, textColor: 255, fontStyle: "bold", fontSize: 8, cellPadding: { top: 6, bottom: 6, left: 6, right: 6 } },
-      alternateRowStyles: { fillColor: [248, 246, 255] },
+      styles: { font: "helvetica", fontSize: 8.5, cellPadding: { top: 5, bottom: 5, left: 6, right: 6 }, textColor: INK, overflow: "linebreak", lineColor: [220, 238, 236], lineWidth: 0 },
+      headStyles: { fillColor: BRAND, textColor: 255, fontStyle: "bold", fontSize: 8, cellPadding: { top: 6, bottom: 6, left: 6, right: 6 } },
+      alternateRowStyles: { fillColor: [244, 251, 250] },
       columnStyles: Object.fromEntries(
         section.columns.map((c, i) => [i, c.kind === "money" || c.kind === "number" ? { halign: "right" as const } : {}]),
       ),
@@ -339,14 +339,14 @@ export async function exportPdf(doc: ExportDocument) {
         if (data.section === "head" && right) data.cell.styles.halign = "right";
         if (hasTotals && data.section === "body" && data.row.index === body.length - 1) {
           data.cell.styles.fontStyle = "bold";
-          data.cell.styles.fillColor = [237, 233, 254];
-          data.cell.styles.textColor = [76, 29, 149];
+          data.cell.styles.fillColor = [204, 251, 241];
+          data.cell.styles.textColor = [17, 94, 89];
         }
       },
       didDrawCell: (data) => {
         // thin rule under each body row
         if (data.section === "body") {
-          pdf.setDrawColor(233, 230, 247);
+          pdf.setDrawColor(220, 238, 236);
           pdf.setLineWidth(0.4);
           pdf.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
         }

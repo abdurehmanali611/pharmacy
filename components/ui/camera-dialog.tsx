@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, RefreshCw, SwitchCamera, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,13 +24,25 @@ export function CameraDialog({
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // Bumped on every stop, so a camera that answers late is shut down again.
+  const requestRef = useRef(0);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [capturedDataUrl, setCapturedDataUrl] = useState<string | null>(null);
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [startingCamera, setStartingCamera] = useState(false);
 
+  // Inside a dialog the video can appear after the camera is ready.
+  const attachVideo = useCallback((node: HTMLVideoElement | null) => {
+    videoRef.current = node;
+    if (node && streamRef.current && node.srcObject !== streamRef.current) {
+      node.srcObject = streamRef.current;
+      void node.play().catch(() => {});
+    }
+  }, []);
+
   const stopStream = () => {
+    requestRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -42,6 +54,7 @@ export function CameraDialog({
 
   const startStream = async (mode: "environment" | "user") => {
     stopStream();
+    const request = requestRef.current;
     setError(null);
     setStartingCamera(true);
 
@@ -59,10 +72,14 @@ export function CameraDialog({
         audio: false,
       });
 
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        await videoRef.current.play().catch(() => {});
       }
     } catch (err: unknown) {
       const message =
@@ -150,7 +167,7 @@ export function CameraDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-w-lg border-white/12 bg-[#08101e] p-5 text-white shadow-2xl">
+      <DialogContent className="max-w-lg border-white/12 bg-[var(--base-panel)] p-5 text-white shadow-2xl">
         <DialogHeader className="space-y-1">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Camera className="h-5 w-5 text-apex-orange-light" />
@@ -174,7 +191,7 @@ export function CameraDialog({
           ) : (
             <>
               <video
-                ref={videoRef}
+                ref={attachVideo}
                 playsInline
                 muted
                 className="h-full w-full object-cover"

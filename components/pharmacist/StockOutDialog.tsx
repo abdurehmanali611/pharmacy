@@ -147,17 +147,17 @@ export function StockOutDialog({
             onChange={(e) => setNote(e.target.value)}
             placeholder="Note (optional), e.g. morning shelf refill"
             aria-label="Stock out note"
-            className="h-10 border-white/14 bg-[#120f3a] text-white"
+            className="h-10 border-white/14 bg-[var(--base-main)] text-white"
           />
         </div>
 
-        <DialogFooter className="border-t border-white/10 px-5 py-3.5">
+        <DialogFooter className="mx-0 mb-0 border-t border-white/10 px-5 py-3.5">
           <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button
             type="button"
-            className="gap-1.5 bg-emerald-500 text-[#06231a] hover:bg-emerald-400"
+            className="gap-1.5 bg-none bg-emerald-500 text-[#06231a] hover:bg-emerald-400"
             disabled={saving || !chosen.length}
             onClick={() => void submit()}
           >

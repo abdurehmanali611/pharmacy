@@ -18,6 +18,10 @@ import {
 import { toast } from "sonner";
 
 import { ConfirmDeleteButton } from "@/components/manager/ConfirmDeleteButton";
+import { tableHeadClass } from "@/components/manager/kit";
+import { DetailBlock } from "@/components/manager/report/CreditMedicine";
+import { addButtonClass, FormDialog, Headline, pillClass, RecordHover, RecordSheet } from "@/components/manager/report/RecordDetail";
+import { paginateItems, TablePagination } from "@/components/manager/TablePagination";
 import {
   WorkspaceModuleHeader,
   workspaceInnerPanelClass,
@@ -25,14 +29,6 @@ import {
 } from "@/components/manager/workspace";
 import { Button } from "@/components/ui/button";
 import { Combobox, MultiCombobox } from "@/components/ui/combobox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -110,6 +106,32 @@ function initials(name: string) {
   return (parts[0]?.[0] ?? "?").toUpperCase() + (parts[1]?.[0]?.toUpperCase() ?? "");
 }
 
+const PAGE_SIZE = 10;
+
+// Items drop out on narrow screens; the detail sheet keeps them.
+const DISCOUNT_COLUMNS = [
+  ["Customer", "w-[40%] max-md:w-auto"],
+  ["Items", "hidden md:table-cell"],
+  ["Discount", "w-[18%] max-md:w-[28%]"],
+  ["Actions", "w-[5.5rem] text-right"],
+] as const;
+
+const dateText = (value?: string | null) => (value ? new Date(value).toLocaleDateString() : "—");
+
+function Avatar({ name, large }: { name: string; large?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br font-display font-bold text-white ring-2 ring-white/20",
+        large ? "size-14 text-lg" : "size-10 text-sm",
+        AVATAR_TONES[hashIndex(name, AVATAR_TONES.length)],
+      )}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
 function RoleBadge({ role, specific }: { role: DiscountRole; specific: string }) {
   const hp = role === "health_professional";
   return (
@@ -126,23 +148,6 @@ function RoleBadge({ role, specific }: { role: DiscountRole; specific: string })
         {hp ? "Health professional" : "Other"}
       </span>
       {specific ? <p className="text-xs font-medium text-white/65">{specific}</p> : null}
-    </div>
-  );
-}
-
-function PercentPill({ value }: { value: number }) {
-  return (
-    <div className="w-20 space-y-1">
-      <span className="inline-flex items-baseline gap-0.5 rounded-lg border border-fuchsia-300/40 bg-[linear-gradient(135deg,rgba(168,85,247,0.3),rgba(244,114,182,0.24))] px-2 py-0.5 font-display text-sm font-bold tabular-nums text-white">
-        {value}
-        <span className="text-[10px] font-semibold text-fuchsia-100">% off</span>
-      </span>
-      <div className="h-1 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,#22d3ee,#a855f7,#f472b6)]"
-          style={{ width: `${Math.min(100, Math.max(4, value))}%` }}
-        />
-      </div>
     </div>
   );
 }
@@ -252,6 +257,7 @@ function DiscountLineFields({
             ) : null}
           </p>
           <MultiCombobox
+            modal
             values={line.medicine_ids}
             onChange={(values) => onChange({ medicine_ids: values })}
             options={medicineOptions}
@@ -312,7 +318,7 @@ function DiscountLineFields({
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition",
                   percentage === preset
-                    ? "border-fuchsia-300/80 bg-fuchsia-400/30 text-white shadow-[0_0_18px_-6px_rgba(232,121,249,1)]"
+                    ? "border-fuchsia-300/80 bg-fuchsia-400/30 text-white shadow-[0_0_18px_-6px_rgba(56,189,248,1)]"
                     : "border-white/15 bg-white/5 text-white/65 hover:border-fuchsia-300/50 hover:text-white",
                 )}
               >
@@ -350,6 +356,9 @@ export function DiscountRulesSection({
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | DiscountRole>("all");
+  const [adding, setAdding] = useState(false);
+  const [detail, setDetail] = useState<DiscountRuleData | null>(null);
+  const [page, setPage] = useState(1);
 
   // Batches of the same medicine share a name; discounts match by name, so list each name once.
   const medicineOptions = useMemo(() => {
@@ -464,9 +473,12 @@ export function DiscountRulesSection({
     const result = await createBulkDiscountRules(payload, setSaving);
     if (result) {
       resetForm();
+      setAdding(false);
       await onRefresh();
     }
   };
+
+  const { items: pagedRules, safePage, totalCount } = paginateItems(filteredRules, page, PAGE_SIZE);
 
   return (
     <div className="space-y-5">
@@ -479,30 +491,189 @@ export function DiscountRulesSection({
       </section>
 
       <section className={cn(workspacePanelClass, "p-5 sm:p-6")}>
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-          <div className="flex items-start gap-3">
-            <span className="tint-icon tint-fuchsia flex h-11 w-11 items-center justify-center rounded-2xl">
-              <BadgePercent className="h-5 w-5" />
+        <header className="mb-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="tint-icon tint-cyan flex h-11 w-11 items-center justify-center rounded-2xl">
+              <Users className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="font-display text-xl font-bold text-white">New discount rules</h3>
-              <p className="mt-0.5 max-w-2xl text-sm text-white/65">
-                One line per customer and item set. Overlaps use the higher percentage.
+              <h3 className="font-display text-xl font-bold text-white">Saved discount rules</h3>
+              <p className="text-sm text-white/60">
+                Showing {filteredRules.length} of {discountRules.length}
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-bold text-white/80">
-            {lines.length} line{lines.length === 1 ? "" : "s"} ready
-          </span>
+          <Button type="button" className={addButtonClass} onClick={() => setAdding(true)}>
+            <Plus className="size-4" />
+            Add discount
+          </Button>
+          </div>
+
+          {discountRules.length ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative w-full sm:max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-cyan-300" />
+                <Input
+                  value={search}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                  placeholder="Search customer, role or item…"
+                  className="h-10 pl-9"
+                />
+              </div>
+              <div className="w-full sm:w-60">
+                <Combobox
+                  value={roleFilter}
+                  onChange={(value) => { setRoleFilter(value as "all" | DiscountRole); setPage(1); }}
+                  options={ROLE_FILTER_OPTIONS}
+                  placeholder="Filter by role…"
+                  searchPlaceholder="Search roles…"
+                  emptyText="No role found."
+                />
+              </div>
+            </div>
+          ) : null}
         </header>
 
+        {discountRules.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-violet-300/35 bg-violet-400/6 px-6 py-14 text-center">
+            <span className="tint-icon tint-fuchsia flex size-16 items-center justify-center rounded-3xl">
+              <BadgePercent className="size-8" />
+            </span>
+            <p className="font-display text-lg font-bold text-white">No discount rules yet</p>
+            <p className="max-w-sm text-sm text-white/65">
+              Use Add discount to create the first one.
+            </p>
+          </div>
+        ) : filteredRules.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-white/15 bg-white/4 p-8 text-center text-sm text-white/65">
+            No rules match your search.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className={cn(workspaceInnerPanelClass, "overflow-hidden")}>
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow className="border-white/10 hover:bg-transparent">
+                    {DISCOUNT_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                        {label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedRules.map((rule) => {
+                    const names = [...new Set(rule.medicine_names)];
+                    const hp = rule.role === "health_professional";
+                    const roleText = rule.specific_role || (hp ? "Health professional" : "Other");
+                    return (
+                      <TableRow key={rule.id} className="border-white/10">
+                        <TableCell className="px-2.5 py-2.5">
+                          <RecordHover
+                            lead={<Avatar name={rule.customer_name} />}
+                            title={rule.customer_name}
+                            subtitle={roleText}
+                            tiles={[
+                              ["Discount", `${Number(rule.percentage)}% off`, "text-pink-300"],
+                              ["Items", String(names.length), "text-cyan-300"],
+                              ["Role", hp ? "Health pro" : "Other", hp ? "text-emerald-300" : "text-amber-300"],
+                              ["Added", dateText(rule.created_at), "text-white"],
+                            ]}
+                            note={names.join(", ")}
+                            onOpen={() => setDetail(rule)}
+                          />
+                          <div className="mt-1.5 sm:pl-[3.125rem]">
+                            <span
+                              className={cn(
+                                pillClass,
+                                hp
+                                  ? "border-emerald-300/50 bg-emerald-400/15 text-emerald-200"
+                                  : "border-amber-300/50 bg-amber-400/15 text-amber-200",
+                              )}
+                            >
+                              <span className="truncate">{roleText}</span>
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden px-2.5 py-2.5 md:table-cell">
+                          <p className="truncate font-semibold text-white" title={names.join(", ")}>
+                            {names.slice(0, 2).join(", ")}
+                          </p>
+                          <p className="text-xs font-bold text-cyan-300">
+                            {names.length > 2 ? `+${names.length - 2} more` : `${names.length} item${names.length === 1 ? "" : "s"}`}
+                          </p>
+                        </TableCell>
+                        <TableCell className="px-2.5 py-2.5">
+                          <p className="truncate font-display text-base font-bold tabular-nums text-pink-300">
+                            {Number(rule.percentage)}% off
+                          </p>
+                        </TableCell>
+                        <TableCell className="px-1.5 py-2.5">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-sm"
+                              aria-label={`Edit discount for ${rule.customer_name}`}
+                              title="Edit"
+                              onClick={() => startEdit(rule)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <ConfirmDeleteButton
+                              title="Remove discount rule?"
+                              description={`Remove ${rule.customer_name}'s ${Number(rule.percentage)}% discount on ${names.join(", ")}.`}
+                              onConfirm={async () => {
+                                const ok = await deleteDiscountRule(rule.id);
+                                if (ok) await onRefresh();
+                              }}
+                              iconOnly
+                              ariaLabel={`Delete discount for ${rule.customer_name}`}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <TablePagination page={safePage} pageSize={PAGE_SIZE} totalCount={totalCount} onPageChange={setPage} itemLabel="discounts" />
+          </div>
+        )}
+      </section>
+
+      <FormDialog
+        open={adding}
+        onOpenChange={setAdding}
+        icon={BadgePercent}
+        tint="fuchsia"
+        title="Add discount"
+        description="One line per customer and item set. Overlaps use the higher percentage."
+        footer={
+          <>
+            <p className="text-sm font-semibold text-sky-200">
+              {lines.length} line{lines.length === 1 ? "" : "s"} · saved rules reach the pharmacist straight away
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setAdding(false)}>
+                Close
+              </Button>
+              <Button type="button" disabled={saving || loading} onClick={() => void save()}>
+                <Sparkles className="mr-1.5 h-4 w-4" />
+                {saving ? "Saving…" : `Save ${lines.length > 1 ? `${lines.length} discount rules` : "discount rule"}`}
+              </Button>
+            </div>
+          </>
+        }
+      >
         <div className="space-y-4">
           {lines.map((line, index) => (
             <div
               key={line.id}
               className={cn(
-                workspaceInnerPanelClass,
-                "space-y-5 p-5",
+                "space-y-5 rounded-2xl border border-t-4 border-[rgb(var(--tint)/0.65)] bg-[var(--base-main)] p-4 sm:p-5",
                 ["tint-violet", "tint-cyan", "tint-pink", "tint-emerald", "tint-amber"][index % 5],
               )}
             >
@@ -540,219 +711,77 @@ export function DiscountRulesSection({
         <button
           type="button"
           onClick={() => setLines((prev) => [...prev, emptyLine()])}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-violet-300/45 bg-violet-400/8 py-3 text-sm font-bold text-violet-100 transition hover:border-fuchsia-300/80 hover:bg-fuchsia-400/15 hover:text-white hover:shadow-[0_0_30px_-12px_rgba(232,121,249,1)]"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-violet-300/45 bg-violet-400/8 py-3 text-sm font-bold text-violet-100 transition hover:border-fuchsia-300/80 hover:bg-fuchsia-400/15 hover:text-white hover:shadow-[0_0_30px_-12px_rgba(56,189,248,1)]"
         >
           <Plus className="h-4 w-4" />
           Add another line
         </button>
+      </FormDialog>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-          <p className="text-sm text-white/60">
-            Saved rules appear in the pharmacist’s customer list straight away.
-          </p>
-          <Button
-            type="button"
-            size="lg"
-            className="min-w-52"
-            disabled={saving || loading}
-            onClick={() => void save()}
-          >
-            <Sparkles className="mr-1.5 h-4 w-4" />
-            {saving ? "Saving…" : `Save ${lines.length > 1 ? `${lines.length} discount rules` : "discount rule"}`}
-          </Button>
-        </div>
-      </section>
-
-      <section className={cn(workspacePanelClass, "p-5 sm:p-6")}>
-        <header className="mb-5 space-y-4">
-          <div className="flex items-center gap-3">
-            <span className="tint-icon tint-cyan flex h-11 w-11 items-center justify-center rounded-2xl">
-              <Users className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-xl font-bold text-white">Saved discount rules</h3>
-              <p className="text-sm text-white/60">
-                Showing {filteredRules.length} of {discountRules.length}
-              </p>
-            </div>
-          </div>
-
-          {discountRules.length ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative w-full sm:max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-cyan-300" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search customer, role or item…"
-                  className="h-10 pl-9"
-                />
-              </div>
-              <div className="w-full sm:w-60">
-                <Combobox
-                  value={roleFilter}
-                  onChange={(value) => setRoleFilter(value as "all" | DiscountRole)}
-                  options={ROLE_FILTER_OPTIONS}
-                  placeholder="Filter by role…"
-                  searchPlaceholder="Search roles…"
-                  emptyText="No role found."
-                />
-              </div>
-            </div>
-          ) : null}
-        </header>
-
-        {discountRules.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-violet-300/35 bg-violet-400/6 px-6 py-14 text-center">
-            <span className="tint-icon tint-fuchsia flex size-16 items-center justify-center rounded-3xl">
-              <BadgePercent className="size-8" />
-            </span>
-            <p className="font-display text-lg font-bold text-white">No discount rules yet</p>
-            <p className="max-w-sm text-sm text-white/65">
-              Add a customer above and the rules will appear here.
-            </p>
-          </div>
-        ) : filteredRules.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-white/15 bg-white/4 p-8 text-center text-sm text-white/65">
-            No rules match your search.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-violet-300/25">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Customer</TableHead>
-                  <TableHead className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Role</TableHead>
-                  <TableHead className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Items</TableHead>
-                  <TableHead className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Discount</TableHead>
-                  <TableHead className="w-28" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRules.map((rule) => {
-                  const names = [...new Set(rule.medicine_names)];
-                  const shown = names.slice(0, 3);
-                  const extra = names.length - shown.length;
-                  return (
-                    <TableRow key={rule.id} className="border-white/10">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={cn(
-                              "flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br font-display text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(168,85,247,0.9)] ring-2 ring-white/20",
-                              AVATAR_TONES[hashIndex(rule.customer_name, AVATAR_TONES.length)],
-                            )}
-                          >
-                            {initials(rule.customer_name)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-bold text-white">{rule.customer_name}</p>
-                            <p className="text-xs text-white/50">
-                              Added {new Date(rule.created_at).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <RoleBadge role={rule.role} specific={rule.specific_role} />
-                      </TableCell>
-                      <TableCell className="max-w-xs">
-                        <div className="flex flex-wrap gap-1.5">
-                          {shown.map((name, i) => (
-                            <span
-                              key={name}
-                              className={cn(
-                                "rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
-                                CHIP_TONES[(hashIndex(name, CHIP_TONES.length) + i) % CHIP_TONES.length],
-                              )}
-                            >
-                              {name}
-                            </span>
-                          ))}
-                          {extra > 0 ? (
-                            <span
-                              title={names.slice(3).join(", ")}
-                              className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/80"
-                            >
-                              +{extra} more
-                            </span>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <PercentPill value={Number(rule.percentage)} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            aria-label={`Edit discount for ${rule.customer_name}`}
-                            title="Edit"
-                            onClick={() => startEdit(rule)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <ConfirmDeleteButton
-                            title="Remove discount rule?"
-                            description={`Remove ${rule.customer_name}'s ${Number(rule.percentage)}% discount on ${names.join(", ")}.`}
-                            onConfirm={async () => {
-                              const ok = await deleteDiscountRule(rule.id);
-                              if (ok) await onRefresh();
-                            }}
-                            iconOnly
-                            ariaLabel={`Delete discount for ${rule.customer_name}`}
-                          />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
-
-      <Dialog
+      <FormDialog
         open={editingRule !== null}
         onOpenChange={(open) => {
           if (!open && !saving) setEditingRule(null);
         }}
-      >
-        <DialogContent className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5 font-display text-xl font-bold">
-              <span className="tint-icon tint-fuchsia flex size-9 items-center justify-center rounded-xl">
-                <Pencil className="size-4" />
-              </span>
-              Edit discount rule
-            </DialogTitle>
-            <DialogDescription>
-              Change the customer, role, items or percentage, then save.
-            </DialogDescription>
-          </DialogHeader>
-          <DiscountLineFields
-            line={editLine}
-            medicineOptions={medicineOptions}
-            onChange={(patch) => setEditLine((prev) => ({ ...prev, ...patch }))}
-          />
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={() => setEditingRule(null)}
-            >
+        icon={Pencil}
+        tint="fuchsia"
+        title="Edit discount rule"
+        description="Change the customer, role, items or percentage, then save."
+        className="sm:max-w-2xl"
+        footer={
+          <div className="flex w-full justify-end gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={() => setEditingRule(null)}>
               Cancel
             </Button>
             <Button type="button" disabled={saving} onClick={() => void saveEdit()}>
               {saving ? "Saving…" : "Save changes"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        }
+      >
+        <DiscountLineFields
+          line={editLine}
+          medicineOptions={medicineOptions}
+          onChange={(patch) => setEditLine((prev) => ({ ...prev, ...patch }))}
+        />
+      </FormDialog>
+
+      <RecordSheet
+        record={detail}
+        onClose={() => setDetail(null)}
+        view={(rule) => {
+          const names = [...new Set(rule.medicine_names)];
+          return {
+            lead: <Avatar name={rule.customer_name} large />,
+            title: rule.customer_name,
+            subtitle: `Added ${dateText(rule.created_at)}`,
+            chips: <RoleBadge role={rule.role} specific={rule.specific_role} />,
+            body: (
+              <>
+                <Headline label="Discount" value={`${Number(rule.percentage)}% off`} color="text-pink-300" border="border-pink-400/60" />
+                <DetailBlock title={`Items (${names.length})`} icon={Pill} tone="bg-emerald-600">
+                  <ul className="divide-y divide-[var(--base-divider)] px-4">
+                    {names.map((name) => (
+                      <li key={name} className="break-words py-2.5 text-sm font-bold text-white">
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                </DetailBlock>
+                <DetailBlock
+                  title="Record"
+                  icon={Users}
+                  tone="bg-sky-600"
+                  rows={[
+                    ["Added on", dateText(rule.created_at)],
+                    ["Last updated", dateText(rule.updated_at)],
+                  ]}
+                />
+              </>
+            ),
+          };
+        }}
+      />
     </div>
   );
 }

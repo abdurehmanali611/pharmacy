@@ -53,7 +53,7 @@ export function BillingAlerts({ className }: { className?: string }) {
       if (data.access_mode === "denied" || data.period_status === "on_hold") {
         toast.error("This pharmacy is on billing hold. Contact Apex support.");
         await Logout();
-        router.replace("/Login");
+        router.replace("/");
         return;
       }
 

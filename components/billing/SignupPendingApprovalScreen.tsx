@@ -16,6 +16,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AUTH_BAND,
+  AUTH_SUBTITLE,
+  AUTH_TITLE,
+  AUTH_BUTTON,
+  AUTH_SIGNUP_CARD,
+} from "@/components/chrome/AuthShell";
 import CustomFormField, { formFieldTypes } from "@/components/customFormField";
 import { Button } from "@/components/ui/button";
 import {
@@ -138,7 +145,10 @@ export function SignupPendingApprovalScreen({
   paymentChannel: initialChannel,
   paymentTransactionRef: initialRef,
   setupFeeEtb,
+  onGone,
 }: {
+  /** Called when the system no longer has this registration. */
+  onGone: () => void;
   username: string;
   pharmacyName: string;
   pharmacyTin?: string;
@@ -147,9 +157,11 @@ export function SignupPendingApprovalScreen({
   setupFeeEtb?: number;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState<"pending" | "approved" | "rejected" | "not_found">(
-    "pending",
-  );
+  // null until the system answers: the waiting screen is only for a real pending request.
+  const [status, setStatus] = useState<"pending" | "approved" | "rejected" | null>(null);
+  const [requestReset, setRequestReset] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [reason, setReason] = useState("");
   const [fee, setFee] = useState(setupFeeEtb ?? 15000);
   const [displayName, setDisplayName] = useState(pharmacyName);
@@ -174,6 +186,16 @@ export function SignupPendingApprovalScreen({
       try {
         const data = await fetchSignupRegistrationStatus(username);
         if (!active) return;
+        setFailed(false);
+        if (data.status === "not_found") {
+          localStorage.removeItem(RECEIPT_KEY);
+          toast.message("That registration is no longer in the system. You can register again.", {
+            id: "signup-gone",
+          });
+          onGone();
+          return;
+        }
+        setRequestReset(Boolean(data.request_reset));
         if (data.status === "approved") {
           localStorage.removeItem(RECEIPT_KEY);
         }
@@ -185,7 +207,7 @@ export function SignupPendingApprovalScreen({
         if (data.payment_channel) setChannel(data.payment_channel);
         if (data.transaction_ref) setTransactionRef(data.transaction_ref);
       } catch {
-        // keep polling
+        if (active) setFailed(true); // keep polling
       } finally {
         if (active) setChecking(false);
       }
@@ -196,12 +218,12 @@ export function SignupPendingApprovalScreen({
       active = false;
       window.clearInterval(id);
     };
-  }, [username]);
+  }, [username, attempt, onGone]);
 
   useEffect(() => {
     if (status !== "approved") return;
     const id = window.setTimeout(() => {
-      router.replace("/Login");
+      router.replace("/");
     }, 1800);
     return () => window.clearTimeout(id);
   }, [status, router]);
@@ -216,6 +238,7 @@ export function SignupPendingApprovalScreen({
         transaction_ref: values.transaction_ref.trim(),
       });
       setStatus("pending");
+      setRequestReset(false);
       setChannel(values.payment_channel);
       setTransactionRef(values.transaction_ref.trim());
       toast.success("Setup payment resubmitted for Apex approval");
@@ -239,36 +262,57 @@ export function SignupPendingApprovalScreen({
     }
   }
 
-  if (checking && status === "pending") {
+  const checkAgain = () => {
+    setChecking(true);
+    setAttempt((n) => n + 1);
+  };
+
+  if (status === null) {
     return (
-      <Card className="border-white/10 bg-white/5">
-        <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/8 text-muted-foreground">
-            <Loader2 className="h-7 w-7 animate-spin" />
+      <Card className={cn("gap-0 pt-0", AUTH_SIGNUP_CARD)}>
+        <CardHeader className={cn("space-y-3 border-b px-6 py-7 text-center", AUTH_BAND)}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-indigo-600">
+            <Loader2 className={cn("h-7 w-7", (checking || !failed) && "animate-spin")} />
           </div>
-          <CardTitle>Checking registration…</CardTitle>
-          <CardDescription>Looking up setup approval status for {username}.</CardDescription>
+          <CardTitle className={AUTH_TITLE}>
+            {failed ? "Could not check your registration" : "Checking registration…"}
+          </CardTitle>
+          <CardDescription className={AUTH_SUBTITLE}>
+            {failed
+              ? "The server did not answer. Check your connection and try again."
+              : `Looking up setup approval status for ${username}.`}
+          </CardDescription>
         </CardHeader>
+        {failed ? (
+          <CardContent className="space-y-3 pt-5">
+            <Button type="button" className={cn("w-full", AUTH_BUTTON)} onClick={checkAgain} disabled={checking}>
+              {checking ? "Checking…" : "Try again"}
+            </Button>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/">Back to sign in</Link>
+            </Button>
+          </CardContent>
+        ) : null}
       </Card>
     );
   }
 
   if (status === "approved") {
     return (
-      <Card className="border-emerald-500/20 bg-emerald-500/5">
-        <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+      <Card className={cn("gap-0 pt-0", AUTH_SIGNUP_CARD)}>
+        <CardHeader className={cn("space-y-3 border-b px-6 py-7 text-center", AUTH_BAND)}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
           </div>
-          <CardTitle>Setup approved</CardTitle>
-          <CardDescription>
-            <span className="font-medium text-foreground">{displayName}</span> is ready. Redirecting
-            you to sign in as <span className="font-medium text-foreground">{username}</span>…
+          <CardTitle className={AUTH_TITLE}>Setup approved</CardTitle>
+          <CardDescription className={AUTH_SUBTITLE}>
+            <span className="font-bold">{displayName}</span> is ready. Redirecting
+            you to sign in as <span className="font-bold">{username}</span>…
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild className="w-full">
-            <Link href="/Login">Go to login</Link>
+        <CardContent className="pt-5">
+          <Button asChild className={cn("w-full", AUTH_BUTTON)}>
+            <Link href="/">Go to login</Link>
           </Button>
         </CardContent>
       </Card>
@@ -277,22 +321,23 @@ export function SignupPendingApprovalScreen({
 
   if (status === "rejected") {
     return (
-      <Card className="border-rose-500/20 bg-rose-500/5">
-        <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/15 text-rose-300">
+      <Card className={cn("gap-0 pt-0", AUTH_SIGNUP_CARD)}>
+        <CardHeader className={cn("space-y-3 border-b px-6 py-7 text-center", AUTH_BAND)}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-rose-600">
             <XCircle className="h-7 w-7" />
           </div>
-          <CardTitle>Setup payment rejected</CardTitle>
-          <CardDescription>
-            Apex could not verify the payment for{" "}
-            <span className="font-medium text-foreground">{displayName}</span>. Resubmit a corrected
-            transfer ID below — refreshing keeps this status screen.
+          <CardTitle className={AUTH_TITLE}>
+            {requestReset ? "Payment details needed" : "Setup payment rejected"}
+          </CardTitle>
+          <CardDescription className={AUTH_SUBTITLE}>
+            {requestReset ? "There is no payment waiting for review for " : "Apex could not verify the payment for "}
+            <span className="font-bold">{displayName}</span>. Enter your payment details below.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm">
-            <p className="font-semibold">Reason from Apex</p>
-            <p className="mt-1.5 text-muted-foreground">
+        <CardContent className="space-y-5 pt-5">
+          <div className="rounded-xl border border-rose-400 bg-[#4a1535] px-4 py-3 text-sm">
+            <p className="font-semibold text-rose-200">{requestReset ? "What happened" : "Reason from Apex"}</p>
+            <p className="mt-1.5 text-rose-50">
               {reason || "Your setup payment was rejected. Please resubmit a corrected reference."}
             </p>
           </div>
@@ -309,7 +354,7 @@ export function SignupPendingApprovalScreen({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Apex CBE account
               </p>
-              <p className="mt-1 font-mono text-lg font-bold text-primary">
+              <p className="mt-1 font-mono text-lg font-bold text-emerald-300">
                 {APEX_SOLUTION_CBE_ACCOUNT}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -323,6 +368,7 @@ export function SignupPendingApprovalScreen({
                 fieldType={formFieldTypes.INPUT}
                 type="password"
                 label={`Account password for ${username}`}
+                inputClassName="auth-field h-11 w-full"
               />
               <CustomFormField
                 control={form.control}
@@ -341,8 +387,9 @@ export function SignupPendingApprovalScreen({
                 fieldType={formFieldTypes.INPUT}
                 label="New transfer ID"
                 placeholder="Transaction / transfer reference"
+                inputClassName="auth-field h-11 w-full"
               />
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className={cn("h-11 w-full", AUTH_BUTTON)} disabled={loading}>
                 {loading ? "Resubmitting…" : "Resubmit setup payment"}
               </Button>
             </form>
@@ -350,7 +397,7 @@ export function SignupPendingApprovalScreen({
 
           <WhatsAppSupport />
           <Button asChild variant="outline" className="w-full">
-            <Link href="/Login">Back to sign in</Link>
+            <Link href="/">Back to sign in</Link>
           </Button>
         </CardContent>
       </Card>
@@ -358,25 +405,24 @@ export function SignupPendingApprovalScreen({
   }
 
   return (
-    <Card className="border-amber-500/20 bg-amber-500/5">
-      <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-200">
+    <Card className={cn("gap-0 pt-0", AUTH_SIGNUP_CARD)}>
+      <CardHeader className={cn("space-y-3 border-b px-6 py-7 text-center", AUTH_BAND)}>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-amber-600">
           <Clock className="h-7 w-7" />
         </div>
-        <CardTitle>Registration submitted</CardTitle>
-        <CardDescription>
-          <span className="font-medium text-foreground">{displayName}</span> is registered. Apex is
+        <CardTitle className={AUTH_TITLE}>Registration submitted</CardTitle>
+        <CardDescription className={AUTH_SUBTITLE}>
+          <span className="font-bold">{displayName}</span> is registered. Apex is
           verifying your setup payment before access is enabled.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-          <p className="font-semibold">
+      <CardContent className="space-y-5 pt-5">
+        <div className="rounded-xl border border-amber-400 bg-[#45300c] px-4 py-3 text-sm">
+          <p className="font-semibold text-amber-200">
             Please wait about {SETUP_APPROVAL_WAIT_MINUTES} minutes
           </p>
-          <p className="mt-2 text-muted-foreground">
-            You cannot sign in until Apex approves your setup fee. Refreshing this page keeps your
-            pending status — it will not return you to the registration form.
+          <p className="mt-2 text-amber-50">
+            You cannot sign in until Apex approves your setup fee. This screen stays while your payment is under review.
           </p>
         </div>
 
@@ -396,15 +442,7 @@ export function SignupPendingApprovalScreen({
             size="sm"
             variant="ghost"
             className="gap-1.5"
-            onClick={() => {
-              setChecking(true);
-              void fetchSignupRegistrationStatus(username).then((data) => {
-                if (data.status === "approved") localStorage.removeItem(RECEIPT_KEY);
-                setStatus(data.status);
-                setReason(data.rejection_reason || "");
-                setChecking(false);
-              });
-            }}
+            onClick={checkAgain}
           >
             <Loader2 className={cn("h-3.5 w-3.5", checking && "animate-spin")} />
             Refresh
@@ -422,7 +460,7 @@ export function SignupPendingApprovalScreen({
         </div>
 
         <Button asChild variant="outline" className="w-full">
-          <Link href="/Login">Go to login</Link>
+          <Link href="/">Go to login</Link>
         </Button>
       </CardContent>
     </Card>

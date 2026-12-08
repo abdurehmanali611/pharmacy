@@ -32,7 +32,7 @@ export function LandingExperience() {
               </a>
             </Button>
             <Button asChild size="lg" className="h-11 px-6 text-sm sm:h-12 sm:px-8 sm:text-base">
-              <Link href="/Login">Sign in to {PRODUCT.name}</Link>
+              <Link href="/">Sign in to {PRODUCT.name}</Link>
             </Button>
           </nav>
         </header>
@@ -41,11 +41,11 @@ export function LandingExperience() {
           {/* Hero — text left, visual right on lg+ */}
           <section className="relative grid items-center gap-12 lg:grid-cols-2 lg:gap-14">
             {/* Ambient hero wash — warm left, cool right for balance */}
-            <div className="pointer-events-none absolute -inset-x-4 -inset-y-8 rounded-[2.5rem] bg-[radial-gradient(ellipse_55%_60%_at_15%_40%,rgba(245,158,11,0.22),transparent_55%),radial-gradient(ellipse_50%_55%_at_85%_45%,rgba(139,92,246,0.26),transparent_55%),radial-gradient(ellipse_45%_50%_at_55%_100%,rgba(6,182,212,0.18),transparent_60%)] lg:-inset-x-8" />
+            <div className="pointer-events-none absolute -inset-x-4 -inset-y-8 rounded-[2.5rem] bg-[radial-gradient(ellipse_55%_60%_at_15%_40%,rgba(245,158,11,0.22),transparent_55%),radial-gradient(ellipse_50%_55%_at_85%_45%,rgba(16,200,150,0.26),transparent_55%),radial-gradient(ellipse_45%_50%_at_55%_100%,rgba(6,182,212,0.18),transparent_60%)] lg:-inset-x-8" />
 
             <div className="relative space-y-7">
               <div className="animate-fade-up flex flex-wrap items-center gap-2.5">
-                <Badge className="border-fuchsia-400/40 bg-[linear-gradient(120deg,rgba(245,158,11,0.25),rgba(217,70,239,0.25))] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.3em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_22px_-6px_rgba(217,70,239,0.7)]">
+                <Badge className="border-fuchsia-400/40 bg-[linear-gradient(120deg,rgba(245,158,11,0.25),rgba(6,182,212,0.25))] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.3em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_22px_-6px_rgba(6,182,212,0.7)]">
                   {APEX.tagline}
                 </Badge>
                 <Badge variant="outline" className="border-white/14 bg-white/8 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.26em] text-white/65">
@@ -76,7 +76,7 @@ export function LandingExperience() {
 
               <div className="animate-fade-up flex flex-row flex-wrap items-center gap-3 [animation-delay:160ms]">
                 <Button asChild size="lg" className="h-10 min-w-40 px-6 text-sm sm:h-11">
-                  <Link href="/Login" className="inline-flex items-center gap-2">
+                  <Link href="/" className="inline-flex items-center gap-2">
                     Sign in
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -150,7 +150,7 @@ export function LandingExperience() {
                   size="lg"
                   className="h-10 min-w-48 border-white/15 bg-white/5 text-sm text-white hover:bg-white/10 sm:h-11"
                 >
-                  <Link href="/Login">Already have access? Sign in</Link>
+                  <Link href="/">Already have access? Sign in</Link>
                 </Button>
               </div>
             </div>

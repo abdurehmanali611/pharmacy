@@ -33,7 +33,7 @@ export function AuthFrame({
           <ApexLogo size="md" />
           <Badge
             variant="outline"
-            className="border-white/10 bg-white/5 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.26em] text-white/50"
+            className="border-[var(--base-edge)] bg-[var(--base-main)] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.26em] text-amber-300"
           >
             {PRODUCT.name}
           </Badge>
@@ -45,11 +45,11 @@ export function AuthFrame({
 
           <section className="flex items-center justify-center lg:justify-end">
             <div className="gradient-border-apex w-full max-w-xl overflow-hidden rounded-[2rem] shadow-[0_32px_90px_-46px_rgba(0,0,0,0.82)]">
-              <div className="rounded-[calc(2rem-1px)] bg-[linear-gradient(145deg,rgba(25,48,76,0.98),rgba(13,29,49,0.99))] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] lg:p-8">
+              <div className="rounded-[calc(2rem-1px)] bg-[linear-gradient(145deg,rgb(var(--base-main-rgb)/0.98),rgb(var(--base-panel-rgb)/0.99))] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] lg:p-8">
                 <div className="mb-8 space-y-3">
                   <Badge
                     variant="outline"
-                    className="border-white/10 bg-white/5 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.28em] text-white/55"
+                    className="border-[var(--base-edge)] bg-[var(--base-deep)] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.28em] text-amber-300"
                   >
                     {eyebrow}
                   </Badge>
@@ -57,11 +57,11 @@ export function AuthFrame({
                     <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white lg:text-4xl">
                       {title}
                     </h2>
-                    <p className="mt-3 max-w-lg text-base leading-8 text-white/55">{description}</p>
+                    <p className="mt-3 max-w-lg text-base leading-8 text-[var(--base-text-5)]">{description}</p>
                   </div>
                 </div>
                 {children}
-                <p className="mt-8 text-center text-sm leading-6 text-white/35">
+                <p className="mt-8 text-center text-sm leading-6 text-[var(--base-text-3)]">
                   Secured by {APEX.name} ·{" "}
                   <a
                     href={APEX.website}

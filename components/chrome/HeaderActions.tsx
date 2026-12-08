@@ -46,7 +46,7 @@ function storeRead(ids: Set<string>) {
   }
 }
 
-const iconButton =
+export const headerIconButton =
   "relative flex size-10 items-center justify-center rounded-xl border border-white/15 bg-white/8 text-white/80 transition hover:border-fuchsia-300/60 hover:bg-white/16 hover:text-white";
 
 export function NotificationBell({
@@ -78,10 +78,10 @@ export function NotificationBell({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={iconButton} aria-label={`Notifications${unread.length ? `, ${unread.length} unread` : ""}`} title="Notifications">
+        <button type="button" className={headerIconButton} aria-label={`Notifications${unread.length ? `, ${unread.length} unread` : ""}`} title="Notifications">
           <Bell className={cn("size-[1.15rem]", unread.length && "animate-[wiggle_1.6s_ease-in-out_infinite]")} />
           {unread.length ? (
-            <span className="absolute -right-1.5 -top-1.5 flex min-w-5 items-center justify-center rounded-full border-2 border-[#0d0b2b] bg-[linear-gradient(135deg,#fb7185,#f43f5e)] px-1 text-[10px] font-bold leading-4 text-white shadow-[0_4px_10px_-2px_rgba(244,63,94,0.8)]">
+            <span className="absolute -right-1.5 -top-1.5 flex min-w-5 items-center justify-center rounded-full border-2 border-[var(--base-panel)] bg-[linear-gradient(135deg,#fb7185,#f43f5e)] px-1 text-[10px] font-bold leading-4 text-white shadow-[0_4px_10px_-2px_rgba(244,63,94,0.8)]">
               {unread.length > 9 ? "9+" : unread.length}
             </span>
           ) : null}
@@ -175,7 +175,7 @@ export function RefreshButton({ onRefresh }: { onRefresh?: () => Promise<unknown
       type="button"
       onClick={() => void run()}
       disabled={refreshing || !onRefresh}
-      className={cn(iconButton, "disabled:cursor-wait")}
+      className={cn(headerIconButton, "disabled:cursor-wait")}
       aria-label="Refresh data"
       title="Refresh data"
     >

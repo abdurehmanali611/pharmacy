@@ -4,6 +4,43 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Brand scales: violet/purple utilities render emerald, fuchsia renders violet. */
+@theme {
+  --color-violet-50: #ecfdf5;
+  --color-violet-100: #d1fae5;
+  --color-violet-200: #a7f3d0;
+  --color-violet-300: #6ee7b7;
+  --color-violet-400: #34d399;
+  --color-violet-500: #10b981;
+  --color-violet-600: #059669;
+  --color-violet-700: #047857;
+  --color-violet-800: #065f46;
+  --color-violet-900: #064e3b;
+  --color-violet-950: #022c22;
+  --color-purple-50: #ecfdf5;
+  --color-purple-100: #d1fae5;
+  --color-purple-200: #a7f3d0;
+  --color-purple-300: #6ee7b7;
+  --color-purple-400: #34d399;
+  --color-purple-500: #10b981;
+  --color-purple-600: #059669;
+  --color-purple-700: #047857;
+  --color-purple-800: #065f46;
+  --color-purple-900: #064e3b;
+  --color-purple-950: #022c22;
+  --color-fuchsia-50: #f5f3ff;
+  --color-fuchsia-100: #ede9fe;
+  --color-fuchsia-200: #ddd6fe;
+  --color-fuchsia-300: #c4b5fd;
+  --color-fuchsia-400: #a78bfa;
+  --color-fuchsia-500: #8b5cf6;
+  --color-fuchsia-600: #7c3aed;
+  --color-fuchsia-700: #6d28d9;
+  --color-fuchsia-800: #5b21b6;
+  --color-fuchsia-900: #4c1d95;
+  --color-fuchsia-950: #2e1065;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -59,25 +96,127 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Base surfaces. The default is the sapphire used by sign-in and the pharmacist. */
+:root {
+  --base-void: #10183c;
+  --base-deep: #131b4a;
+  --base-deep-2: #131d52;
+  --base-page: #151f52;
+  --base-panel: #162052;
+  --base-main: #1d2a6b;
+  --base-main-2: #233380;
+  --base-raised: #26357f;
+  --base-line: #2b3a7a;
+  --base-secondary: #2b3d96;
+  --base-accent: #31419a;
+  --base-field-line: #33427f;
+  --base-divider: #33448f;
+  --base-dialog-line: #34458c;
+  --base-header: #34479f;
+  --base-input-line: #40529e;
+  --base-border: #4457b8;
+  --base-edge: #5a6fd6;
+  --base-grad-1: #1a2b67;
+  --base-grad-2: #15224b;
+  --base-grad-3: #121e45;
+  --base-grad-4: #223779;
+  --base-grad-5: #1b2d67;
+  --base-chart-text: #c7dcff;
+  --base-text-1: #8fc7ff;
+  --base-text-2: #9fd2ff;
+  --base-text-3: #aedcff;
+  --base-text-4: #bfe4ff;
+  --base-text-5: #d6efff;
+  --base-text-6: #f4f9ff;
+  --base-text-label: #b8e4ff;
+  --base-text-muted: #a9d8ff;
+  --base-text-hint: #8db4e8;
+  --base-panel-rgb: 22 32 82;
+  --base-main-rgb: 29 42 107;
+  --base-main-2-rgb: 35 51 128;
+  --base-void-rgb: 16 24 60;
+  --base-glow-rgb: 120 150 255;
+}
+
+/* The manager workspace swaps the same surfaces to purple, dialogs and popovers included. */
+html[data-role] {
+  --base-void: #221a6e;
+  --base-deep: #443164;
+  --base-deep-2: #443164;
+  --base-page: #37225a;
+  --base-panel: #37225a;
+  --base-main: #37225a;
+  --base-main-2: #443164;
+  --base-raised: #473565;
+  --base-line: #584774;
+  --base-secondary: #473565;
+  --base-accent: #503f6f;
+  --base-field-line: #584774;
+  --base-divider: #584774;
+  --base-dialog-line: #584774;
+  --base-header: #473565;
+  --base-input-line: #61517b;
+  --base-border: #584774;
+  --base-edge: #786793;
+  --base-grad-1: #37225a;
+  --base-grad-2: #37225a;
+  --base-grad-3: #37225a;
+  --base-grad-4: #443164;
+  --base-grad-5: #443164;
+  --base-chart-text: #ffffff;
+  --base-text-1: #ece7f8;
+  --base-text-2: #efeaf9;
+  --base-text-3: #f3effb;
+  --base-text-4: #f6f3fc;
+  --base-text-5: #ffffff;
+  --base-text-6: #ffffff;
+  --base-text-label: #ffffff;
+  --base-text-muted: #ece7f8;
+  --base-text-hint: #cfc4e8;
+  --base-panel-rgb: 55 34 90;
+  --base-main-rgb: 55 34 90;
+  --base-main-2-rgb: 68 49 100;
+  --base-void-rgb: 11 7 18;
+  --base-glow-rgb: 178 130 255;
+  --color-sky-100: #ffffff;
+  --color-sky-200: #efeaff;
+  --ring: #c084fc;
+  --sidebar-ring: #d8b4fe;
+  --foreground: #ffffff;
+}
+
 /* ------------------------------------------------------------------ */
-/* NEON NIGHT: a vibrant dark system on an indigo-black canvas.        */
+/* CLINIC NEON: sapphire night with emerald, cyan, violet, pink and amber. */
 /* Hues are "r g b" triplets so any surface can tint itself with alpha. */
 /* ------------------------------------------------------------------ */
 
 :root {
-  --hue-violet: 168 85 247;
-  --hue-fuchsia: 232 121 249;
-  --hue-pink: 244 114 182;
-  --hue-rose: 251 113 133;
-  --hue-orange: 251 146 60;
-  --hue-amber: 251 191 36;
-  --hue-lime: 163 230 53;
-  --hue-emerald: 52 211 153;
-  --hue-teal: 45 212 191;
-  --hue-cyan: 34 211 238;
-  --hue-sky: 56 189 248;
-  --hue-blue: 96 165 250;
-  --tint: var(--hue-violet);
+  /* Fills for solid tiles: saturated, and dark enough for white text. */
+  --solid-violet: #059669;
+  --solid-fuchsia: #7c3aed;
+  --solid-pink: #db2777;
+  --solid-rose: #e11d48;
+  --solid-orange: #ea580c;
+  --solid-amber: #d97706;
+  --solid-lime: #4d7c0f;
+  --solid-emerald: #16a34a;
+  --solid-teal: #0d9488;
+  --solid-cyan: #0891b2;
+  --solid-sky: #0284c7;
+  --solid-blue: #2563eb;
+  --hue-violet: 16 217 160;
+  --hue-fuchsia: 167 119 255;
+  --hue-pink: 255 92 168;
+  --hue-rose: 255 99 125;
+  --hue-orange: 255 145 48;
+  --hue-amber: 255 196 36;
+  --hue-lime: 163 240 45;
+  --hue-emerald: 45 224 140;
+  --hue-teal: 45 232 208;
+  --hue-cyan: 34 218 255;
+  --hue-sky: 56 180 255;
+  --hue-blue: 88 142 255;
+  --tint: var(--hue-violet); --solid: var(--solid-violet);
 
   --spectrum: linear-gradient(
     90deg,
@@ -90,46 +229,46 @@
     rgb(var(--hue-fuchsia))
   );
 
-  --apex-navy: #0d0b2b;
-  --apex-navy-deep: #06051a;
-  --apex-orange: #a855f7;
-  --apex-orange-light: #e0b4ff;
+  --apex-navy: var(--base-main);
+  --apex-navy-deep: var(--base-page);
+  --apex-orange: #10b981;
+  --apex-orange-light: #6ee7b7;
 
-  --background: #06051a;
-  --foreground: #f1eeff;
-  --card: #100e34;
-  --card-foreground: #f1eeff;
-  --popover: #15114a;
-  --popover-foreground: #f1eeff;
-  --primary: #a855f7;
+  --background: var(--base-page);
+  --foreground: #f5f8ff;
+  --card: var(--base-main);
+  --card-foreground: #f1fcfb;
+  --popover: var(--base-main);
+  --popover-foreground: #f1fcfb;
+  --primary: #10b981;
   --primary-foreground: #ffffff;
-  --cta: #e879f9;
-  --cta-foreground: #1a0b3a;
-  --secondary: #1d1858;
-  --secondary-foreground: #ede9fe;
-  --muted: #17134a;
-  --muted-foreground: #aaa4dc;
-  --accent: #2a1760;
-  --accent-foreground: #f5d0fe;
+  --cta: #22d3ee;
+  --cta-foreground: var(--base-panel);
+  --secondary: var(--base-secondary);
+  --secondary-foreground: #f2f5fd;
+  --muted: var(--base-raised);
+  --muted-foreground: var(--base-text-muted);
+  --accent: var(--base-accent);
+  --accent-foreground: #ede9fe;
   --destructive: #fb7185;
-  --border: rgb(168 85 247 / 0.24);
-  --input: rgb(168 85 247 / 0.3);
-  --ring: #e879f9;
-  --chart-1: #c084fc;
+  --border: rgb(var(--base-glow-rgb) / 0.24);
+  --input: rgb(var(--base-glow-rgb) / 0.32);
+  --ring: #22d3ee;
+  --chart-1: #34d399;
   --chart-2: #22d3ee;
-  --chart-3: #34d399;
-  --chart-4: #f472b6;
-  --chart-5: #fbbf24;
-  --radius: 1.1rem;
+  --chart-3: #a78bfa;
+  --chart-4: #ff5ca8;
+  --chart-5: #ffc424;
+  --radius: 0.85rem;
 
-  --sidebar: #3b0f8c;
-  --sidebar-foreground: #f5f3ff;
+  --sidebar: var(--base-main);
+  --sidebar-foreground: #f5fdfc;
   --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #6d28d9;
+  --sidebar-primary-foreground: var(--base-main);
   --sidebar-accent: rgb(255 255 255 / 0.16);
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 0.2);
-  --sidebar-ring: #f0abfc;
+  --sidebar-ring: #7dd3fc;
 }
 
 @layer base {
@@ -144,14 +283,7 @@
   }
   body {
     @apply text-foreground;
-    background-color: #06051a;
-    background-image:
-      radial-gradient(ellipse 55% 46% at 4% 0%, rgb(var(--hue-violet) / 0.15), transparent 62%),
-      radial-gradient(ellipse 52% 44% at 98% 2%, rgb(var(--hue-fuchsia) / 0.1), transparent 60%),
-      radial-gradient(ellipse 50% 42% at 92% 100%, rgb(var(--hue-cyan) / 0.09), transparent 62%),
-      radial-gradient(ellipse 48% 40% at 0% 100%, rgb(var(--hue-pink) / 0.08), transparent 62%),
-      linear-gradient(150deg, #06051a 0%, #0a0830 52%, #0e0a3a 100%);
-    background-attachment: fixed;
+    background-color: var(--base-void);
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display), var(--font-sans), sans-serif;
@@ -164,18 +296,18 @@
 }
 
 /* Tint helpers: set --tint on any element; children read it. */
-.tint-violet { --tint: var(--hue-violet); }
-.tint-fuchsia { --tint: var(--hue-fuchsia); }
-.tint-pink { --tint: var(--hue-pink); }
-.tint-rose { --tint: var(--hue-rose); }
-.tint-orange { --tint: var(--hue-orange); }
-.tint-amber { --tint: var(--hue-amber); }
-.tint-lime { --tint: var(--hue-lime); }
-.tint-emerald { --tint: var(--hue-emerald); }
-.tint-teal { --tint: var(--hue-teal); }
-.tint-cyan { --tint: var(--hue-cyan); }
-.tint-sky { --tint: var(--hue-sky); }
-.tint-blue { --tint: var(--hue-blue); }
+.tint-violet { --tint: var(--hue-violet); --solid: var(--solid-violet); }
+.tint-fuchsia { --tint: var(--hue-fuchsia); --solid: var(--solid-fuchsia); }
+.tint-pink { --tint: var(--hue-pink); --solid: var(--solid-pink); }
+.tint-rose { --tint: var(--hue-rose); --solid: var(--solid-rose); }
+.tint-orange { --tint: var(--hue-orange); --solid: var(--solid-orange); }
+.tint-amber { --tint: var(--hue-amber); --solid: var(--solid-amber); }
+.tint-lime { --tint: var(--hue-lime); --solid: var(--solid-lime); }
+.tint-emerald { --tint: var(--hue-emerald); --solid: var(--solid-emerald); }
+.tint-teal { --tint: var(--hue-teal); --solid: var(--solid-teal); }
+.tint-cyan { --tint: var(--hue-cyan); --solid: var(--solid-cyan); }
+.tint-sky { --tint: var(--hue-sky); --solid: var(--solid-sky); }
+.tint-blue { --tint: var(--hue-blue); --solid: var(--solid-blue); }
 
 /* ------------------------------------------------------------------ */
 /* Authenticated workspace                                              */
@@ -185,23 +317,15 @@
   min-height: calc(100svh - 4.25rem);
   color: var(--foreground);
   color-scheme: dark;
-  background:
-    radial-gradient(ellipse 46% 38% at 0% 0%, rgb(var(--hue-violet) / 0.1), transparent 62%),
-    radial-gradient(ellipse 44% 36% at 100% 0%, rgb(var(--hue-fuchsia) / 0.07), transparent 62%),
-    radial-gradient(ellipse 42% 34% at 100% 100%, rgb(var(--hue-cyan) / 0.06), transparent 62%),
-    radial-gradient(ellipse 40% 34% at 0% 100%, rgb(var(--hue-pink) / 0.05), transparent 62%);
+  background: var(--base-void);
 }
 
 .app-chrome-header {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: rgb(10 8 40 / 0.78);
-  background-image:
-    linear-gradient(100deg, rgb(var(--hue-violet) / 0.09), rgb(var(--hue-fuchsia) / 0.04) 50%, rgb(var(--hue-cyan) / 0.06));
-  backdrop-filter: blur(18px) saturate(1.5);
-  border-bottom: 1px solid rgb(var(--hue-violet) / 0.2);
-  box-shadow: 0 12px 30px -22px rgb(0 0 0 / 0.6);
+  background: var(--base-main);
+  border-bottom: 2px solid var(--base-line);
 }
 
 .app-chrome-header::before {
@@ -211,11 +335,10 @@
   inset-inline: 0;
   top: 0;
   z-index: 1;
-  height: 2px;
+  height: 4px;
   background: var(--spectrum);
   background-size: 200% 100%;
   animation: spectrum-slide 14s linear infinite;
-  opacity: 0.75;
 }
 
 .app-chrome-header > * {
@@ -241,7 +364,7 @@
 .workspace-stage [data-slot="field-label"],
 .workspace-stage label[for],
 .workspace-stage label {
-  color: #ddd6fe;
+  color: #eff3fc;
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -257,49 +380,61 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Dim whites are lifted into legible lavender tones. */
+/* Secondary text is coloured, never grey: sky for detail, amber for small labels. */
 .workspace-stage :is([class*="text-white/2"], [class*="text-white/3"]),
 [data-slot="dialog-content"] :is([class*="text-white/2"], [class*="text-white/3"]) {
-  color: #9a93d6 !important;
+  color: var(--base-text-1) !important;
 }
-.workspace-stage [class*="text-white/4"],
-[data-slot="dialog-content"] [class*="text-white/4"] {
-  color: #b1aae9 !important;
+.workspace-stage :is([class*="text-white/4"]),
+[data-slot="dialog-content"] :is([class*="text-white/4"]) {
+  color: var(--base-text-2) !important;
 }
-.workspace-stage [class*="text-white/5"],
-[data-slot="dialog-content"] [class*="text-white/5"] {
-  color: #c3bdf2 !important;
+.workspace-stage :is([class*="text-white/5"]),
+[data-slot="dialog-content"] :is([class*="text-white/5"]) {
+  color: var(--base-text-3) !important;
 }
-.workspace-stage [class*="text-white/6"],
-[data-slot="dialog-content"] [class*="text-white/6"] {
-  color: #d3cff7 !important;
+.workspace-stage :is([class*="text-white/6"]),
+[data-slot="dialog-content"] :is([class*="text-white/6"]) {
+  color: var(--base-text-4) !important;
 }
-.workspace-stage [class*="text-white/7"],
-[data-slot="dialog-content"] [class*="text-white/7"] {
-  color: #e2dffb !important;
+.workspace-stage :is([class*="text-white/7"]),
+[data-slot="dialog-content"] :is([class*="text-white/7"]) {
+  color: var(--base-text-5) !important;
 }
 .workspace-stage :is([class*="text-white/8"], [class*="text-white/9"]),
 [data-slot="dialog-content"] :is([class*="text-white/8"], [class*="text-white/9"]) {
-  color: #f3f0ff !important;
+  color: var(--base-text-6) !important;
 }
 
-/* Panels: neon glass, hue-edged, with a glowing strip on top. */
+/* Uppercase captions and kickers. Coloured stat tiles keep white text. */
+.workspace-stage .uppercase:is([class*="text-white/"], .text-muted-foreground):not(.solid-tile *, .stat-tile *),
+.workspace-stage .display-kicker:not(.solid-tile *, .stat-tile *),
+[data-slot="dialog-content"] .uppercase:is([class*="text-white/"], .text-muted-foreground):not(.solid-tile *, .stat-tile *) {
+  color: #ffd45e !important;
+  font-weight: 800;
+}
+
+/* Field labels in forms and dialogs. */
+.workspace-stage label,
+.workspace-stage [data-slot="field-label"],
+[data-slot="dialog-content"] label {
+  color: var(--base-text-label) !important;
+}
+[data-slot="dialog-title"] {
+  color: #ffe08a;
+}
+
+/* Panels: flat colour, solid tint edge and a solid band on top. */
 .workspace-stage [data-slot="card"],
 .workspace-stage .workspace-panel-surface {
-  --tint: var(--hue-violet);
+  --tint: var(--hue-violet); --solid: var(--solid-violet);
   position: relative;
   color: var(--foreground);
   border-radius: 1.5rem !important;
-  border: 1px solid rgb(var(--tint) / 0.26) !important;
-  background:
-    radial-gradient(ellipse 75% 65% at 100% 0%, rgb(var(--tint) / 0.09), transparent 68%),
-    radial-gradient(ellipse 60% 55% at 0% 100%, rgb(var(--tint) / 0.04), transparent 70%),
-    linear-gradient(160deg, rgb(27 22 78 / 0.9) 0%, rgb(14 11 46 / 0.94) 100%) !important;
-  backdrop-filter: blur(14px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 22px 44px -30px rgb(0 0 0 / 0.7) !important;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  border: 2px solid rgb(var(--tint)) !important;
+  background: color-mix(in srgb, rgb(var(--tint)) 10%, var(--base-panel)) !important;
+  box-shadow: none !important;
+  transition: border-color 180ms ease;
 }
 
 .workspace-stage [data-slot="card"]::after,
@@ -309,52 +444,64 @@
   position: absolute;
   inset-inline: 1.25rem;
   top: 0;
-  height: 2px;
-  border-radius: 0 0 6px 6px;
-  background: linear-gradient(90deg, rgb(var(--tint) / 0.85), rgb(var(--tint) / 0.1));
+  height: 5px;
+  border-radius: 0 0 8px 8px;
+  background: rgb(var(--tint));
 }
 
-.workspace-stage [data-slot="card"]:hover,
-.workspace-stage .workspace-panel-surface:hover {
-  border-color: rgb(var(--tint) / 0.42) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 26px 50px -28px rgb(var(--tint) / 0.35) !important;
-}
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 2) { --tint: var(--hue-cyan); --solid: var(--solid-cyan); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 3) { --tint: var(--hue-pink); --solid: var(--solid-pink); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 4) { --tint: var(--hue-emerald); --solid: var(--solid-emerald); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 5) { --tint: var(--hue-amber); --solid: var(--solid-amber); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 6) { --tint: var(--hue-fuchsia); --solid: var(--solid-fuchsia); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 7) { --tint: var(--hue-sky); --solid: var(--solid-sky); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 8) { --tint: var(--hue-orange); --solid: var(--solid-orange); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 9) { --tint: var(--hue-teal); --solid: var(--solid-teal); }
+.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 10) { --tint: var(--hue-lime); --solid: var(--solid-lime); }
 
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 2) { --tint: var(--hue-cyan); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 3) { --tint: var(--hue-pink); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 4) { --tint: var(--hue-emerald); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 5) { --tint: var(--hue-amber); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 6) { --tint: var(--hue-fuchsia); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 7) { --tint: var(--hue-sky); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 8) { --tint: var(--hue-orange); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 9) { --tint: var(--hue-teal); }
-.workspace-stage :is([data-slot="card"], .workspace-panel-surface):nth-child(10n + 10) { --tint: var(--hue-lime); }
-
-/* Inner panels (stat tiles, grouped fields) */
+/* Inner panels (grouped fields); .solid-tile is the filled KPI variant. */
 .workspace-stage .workspace-inner-surface {
   border-radius: 1.1rem !important;
-  border: 1px solid rgb(var(--tint) / 0.24) !important;
-  background:
-    radial-gradient(ellipse 90% 90% at 100% 0%, rgb(var(--tint) / 0.1), transparent 70%),
-    linear-gradient(145deg, rgb(var(--tint) / 0.05), rgb(14 11 46 / 0.6) 70%) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05) !important;
+  border: 1px solid rgb(var(--tint)) !important;
+  background: color-mix(in srgb, rgb(var(--tint)) 16%, var(--base-panel)) !important;
+  box-shadow: none !important;
+}
+
+.workspace-stage .workspace-inner-surface.solid-tile {
+  background: var(--solid) !important;
+}
+.workspace-stage .solid-tile :is(p, p *, div, div > svg) {
+  color: #ffffff !important;
+}
+.workspace-stage .solid-tile .tint-icon {
+  color: var(--solid);
+  background: #ffffff;
+}
+
+/* Medicine cards: a solid colour block where there is no photo. */
+.workspace-stage .medicine-art {
+  border-color: rgb(var(--tint));
+  background: var(--solid);
+}
+.workspace-stage .medicine-foot {
+  border-color: rgb(var(--tint));
+  background: color-mix(in srgb, rgb(var(--tint)) 24%, var(--base-panel));
 }
 
 /* Tables */
 .workspace-stage [data-slot="table-container"] {
   border-radius: 1rem;
-  border-color: rgb(var(--hue-violet) / 0.2);
-  background: rgb(8 6 32 / 0.55);
+  border-color: var(--base-line);
+  background: var(--base-panel);
 }
 
 .workspace-stage [data-slot="table-header"] {
-  background: linear-gradient(90deg, rgb(var(--hue-violet) / 0.2), rgb(var(--hue-fuchsia) / 0.12), rgb(var(--hue-cyan) / 0.12));
+  background: var(--base-header);
 }
 
 .workspace-stage [data-slot="table-head"] {
-  color: #f0e9ff;
+  color: #ffffff;
+  font-weight: 800;
 }
 
 .workspace-stage [data-slot="table-row"] {
@@ -362,7 +509,7 @@
 }
 
 .workspace-stage [data-slot="table-row"]:nth-child(even) {
-  background: rgb(var(--hue-violet) / 0.045);
+  background: var(--base-panel);
 }
 
 .workspace-stage [data-slot="table-row"]:hover {
@@ -374,7 +521,7 @@
 }
 
 .workspace-stage [data-slot="table-cell"] {
-  color: #ebe7ff;
+  color: #f2f5fd;
 }
 
 /* Fields */
@@ -382,10 +529,10 @@
 .workspace-stage textarea,
 .workspace-stage [role="combobox"],
 .workspace-stage button[data-variant="outline"] {
-  color: #f6f3ff !important;
+  color: #f5fdfc !important;
   border-radius: 0.85rem !important;
-  border-color: rgb(var(--hue-violet) / 0.26) !important;
-  background-color: rgb(9 7 34 / 0.88) !important;
+  border-color: var(--base-input-line) !important;
+  background-color: var(--base-panel) !important;
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
@@ -404,7 +551,7 @@
 
 .workspace-stage input::placeholder,
 .workspace-stage textarea::placeholder {
-  color: #867fc4 !important;
+  color: var(--base-text-hint) !important;
   opacity: 1;
 }
 
@@ -430,28 +577,24 @@
 [data-slot="dropdown-menu-content"],
 [data-slot="sheet-content"] {
   color: var(--foreground);
-  border: 1px solid rgb(var(--hue-violet) / 0.32) !important;
+  border: 2px solid rgb(var(--hue-violet)) !important;
   border-radius: 1.5rem;
-  background:
-    radial-gradient(ellipse 75% 55% at 100% 0%, rgb(var(--hue-fuchsia) / 0.1), transparent 68%),
-    radial-gradient(ellipse 65% 55% at 0% 100%, rgb(var(--hue-cyan) / 0.06), transparent 70%),
-    linear-gradient(160deg, #1a1458 0%, #0d0a30 100%) !important;
+  background: var(--base-panel) !important;
   box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.08) !important;
 }
 
 [data-slot="dialog-overlay"],
 [data-slot="alert-dialog-overlay"],
 [data-slot="sheet-overlay"] {
-  background: radial-gradient(circle at 50% 30%, rgb(var(--hue-violet) / 0.12), rgb(4 3 20 / 0.82)) !important;
-  backdrop-filter: blur(7px);
+  background: rgb(var(--base-void-rgb) / 0.76) !important;
 }
 
 [data-slot="dialog-content"] input,
 [data-slot="dialog-content"] textarea,
 [data-slot="dialog-content"] [role="combobox"],
 [data-slot="popover-content"] input {
-  color: #f6f3ff;
-  background-color: rgb(9 7 34 / 0.88);
+  color: #f5fdfc;
+  background-color: rgb(var(--base-panel-rgb) / 0.88);
   border-color: rgb(var(--hue-violet) / 0.4);
   border-radius: 0.85rem;
 }
@@ -464,7 +607,7 @@
 }
 
 [data-slot="dialog-content"] label {
-  color: #ddd6fe;
+  color: #eff3fc;
   font-weight: 600;
 }
 
@@ -478,12 +621,12 @@
   .text-pretty { text-wrap: pretty; }
 
   .glass {
-    background: rgb(20 15 62 / 0.62);
+    background: rgb(var(--base-main-rgb) / 0.62);
     border: 1px solid rgb(var(--hue-violet) / 0.34);
     backdrop-filter: blur(20px) saturate(1.4);
   }
   .glass-apex {
-    background: linear-gradient(135deg, rgb(var(--hue-violet) / 0.16), rgb(10 8 40 / 0.78));
+    background: linear-gradient(135deg, rgb(var(--hue-violet) / 0.16), rgb(var(--base-panel-rgb) / 0.78));
     border: 1px solid rgb(var(--hue-fuchsia) / 0.3);
     backdrop-filter: blur(24px) saturate(1.4);
   }
@@ -517,7 +660,7 @@
     animation: spectrum-slide 9s linear infinite;
   }
   .gradient-text-apex {
-    background: linear-gradient(110deg, #ffffff 5%, #f0abfc 38%, #fb7185 68%, #fbbf24 100%);
+    background: linear-gradient(110deg, #6ee7b7 0%, #67e8f9 45%, #c4b5fd 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -544,20 +687,20 @@
   .tint-text { color: rgb(var(--tint)); }
   .tint-icon {
     color: #ffffff;
-    background: linear-gradient(140deg, rgb(var(--tint) / 0.9), rgb(var(--tint) / 0.55));
-    border: 1px solid rgb(255 255 255 / 0.28);
-    box-shadow: 0 6px 14px -8px rgb(var(--tint) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.28);
+    background: var(--solid);
+    border: 1px solid rgb(var(--tint));
   }
   .tint-surface {
-    border: 1px solid rgb(var(--tint) / 0.42);
+    border: 1px solid rgb(var(--tint) / 0.6);
     background:
-      radial-gradient(ellipse 90% 90% at 100% 0%, rgb(var(--tint) / 0.24), transparent 70%),
-      linear-gradient(145deg, rgb(var(--tint) / 0.1), rgb(14 11 46 / 0.6) 70%);
+      radial-gradient(ellipse 90% 90% at 100% 0%, rgb(var(--tint) / 0.6), transparent 74%),
+      linear-gradient(145deg, rgb(var(--tint) / 0.38), rgb(var(--tint) / 0.12) 85%);
+  
   }
   .stat-card {
     border-radius: 1.25rem;
     border: 1px solid rgb(var(--hue-violet) / 0.34);
-    background: rgb(20 15 62 / 0.6);
+    background: rgb(var(--base-main-rgb) / 0.6);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 34px -22px rgb(var(--hue-violet) / 0.7);
   }
   .apex-hero-card {
@@ -566,7 +709,7 @@
     background:
       radial-gradient(ellipse 70% 60% at 100% 0%, rgb(var(--hue-fuchsia) / 0.14), transparent 65%),
       radial-gradient(ellipse 60% 60% at 0% 100%, rgb(var(--hue-cyan) / 0.1), transparent 65%),
-      linear-gradient(180deg, #17124e, #0b0928);
+      linear-gradient(180deg, var(--base-main-2), var(--base-panel));
     box-shadow: 0 40px 100px -50px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.1);
   }
   .aurora-blob { animation: aurora-drift 18s ease-in-out infinite; }
@@ -693,9 +836,7 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(110deg, transparent 20%, rgb(var(--hue-fuchsia) / 0.07) 45%, transparent 70%);
-    background-size: 200% 100%;
-    animation: auth-shimmer 9s linear infinite;
+    display: none;
   }
   .auth-shimmer > * { position: relative; z-index: 1; }
   .auth-orb-a { animation: auth-orb-a 13s ease-in-out infinite; }
@@ -710,12 +851,30 @@
   .auth-delay-3 { animation-delay: 0.36s; }
 }
 
-.auth-field {
-  border-color: rgb(var(--hue-violet) / 0.4);
-  background: rgb(9 7 34 / 0.82);
+.auth-canvas {
+  background:
+    radial-gradient(circle at 100% 0%, #0891b2 0 11rem, #2563eb calc(11rem + 1px) 16rem, transparent calc(16rem + 1px)),
+    radial-gradient(circle at 0% 100%, #db2777 0 9rem, #7c3aed calc(9rem + 1px) 14rem, transparent calc(14rem + 1px)),
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(150deg, #17246b 0%, #221a6e 55%, #36176e 100%);
+}
+
+/* Sign-in and sign-up: no faded text or see-through boxes. */
+.auth-shell :is([class*="text-white/3"], [class*="text-white/4"], [class*="text-white/5"], [class*="text-white/6"], [class*="text-white/7"], .text-muted-foreground) {
+  color: #dfe6ff;
+}
+.auth-shell [data-slot="button"][data-variant="outline"] {
+  border-color: #8ea0ee;
+  background: var(--base-main);
   color: #ffffff;
 }
-.auth-field::placeholder { color: #867fc4; }
+
+.auth-field {
+  border-color: #6478de;
+  background: var(--base-panel);
+  color: #ffffff;
+}
+.auth-field::placeholder { color: #8fb8f5; }
 .auth-field:focus-visible {
   border-color: rgb(var(--hue-fuchsia) / 0.85);
   box-shadow: 0 0 0 3px rgb(var(--hue-fuchsia) / 0.2), 0 0 24px -7px rgb(var(--hue-violet) / 0.7);
@@ -737,15 +896,132 @@
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Finish: calmer edges, depth and small details. Colour stays solid.   */
+/* ------------------------------------------------------------------ */
+.workspace-stage [data-slot="card"],
+.workspace-stage .workspace-panel-surface {
+  border-width: 1px !important;
+  border-color: color-mix(in srgb, rgb(var(--tint)) 42%, var(--base-panel)) !important;
+  border-radius: 1.25rem !important;
+  background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--tint)) 14%, var(--base-main)), var(--base-main) 15rem) !important;
+  box-shadow: 0 22px 44px -30px #000 !important;
+}
+.workspace-stage [data-slot="card"]::after,
+.workspace-stage .workspace-panel-surface::after {
+  height: 4px;
+  background: linear-gradient(90deg, var(--solid), rgb(var(--tint)), var(--solid));
+}
+.workspace-stage [data-slot="card"]:hover,
+.workspace-stage .workspace-panel-surface:hover {
+  border-color: color-mix(in srgb, rgb(var(--tint)) 70%, var(--base-panel)) !important;
+  box-shadow: 0 26px 48px -28px #000 !important;
+}
+
+.workspace-stage .workspace-inner-surface {
+  border-color: color-mix(in srgb, rgb(var(--tint)) 38%, var(--base-panel)) !important;
+  border-radius: 1rem !important;
+}
+
+/* Filled figure tiles: same-hue gradient with two corner rings. */
+.workspace-stage .workspace-inner-surface.solid-tile,
+.stat-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: rgb(255 255 255 / 0.22) !important;
+  background: linear-gradient(140deg, var(--solid), color-mix(in srgb, var(--solid) 72%, var(--base-panel))) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 14px 26px -18px #000 !important;
+  transition: transform 180ms ease;
+}
+.workspace-stage .solid-tile::before,
+.stat-tile::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  right: -2.25rem;
+  bottom: -2.75rem;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+  border: 1.1rem solid rgb(255 255 255 / 0.12);
+  box-shadow: 0 0 0 1.1rem rgb(255 255 255 / 0.06);
+}
+.workspace-stage .solid-tile:hover,
+.stat-tile:hover {
+  transform: translateY(-3px);
+}
+
+/* Medicine cards */
+.workspace-stage [data-slot="card"]:has(.medicine-art) {
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+.workspace-stage [data-slot="card"]:has(.medicine-art):hover {
+  transform: translateY(-4px);
+}
+.workspace-stage .medicine-art {
+  border: 0;
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(circle at 88% 12%, rgb(255 255 255 / 0.18) 0 2.6rem, transparent calc(2.6rem + 1px)),
+    radial-gradient(circle at 8% 100%, rgb(255 255 255 / 0.12) 0 3.4rem, transparent calc(3.4rem + 1px)),
+    radial-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1.5px) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--solid), color-mix(in srgb, var(--solid) 68%, var(--base-panel)));
+}
+.workspace-stage .medicine-foot {
+  border-color: color-mix(in srgb, rgb(var(--tint)) 34%, var(--base-panel));
+  background: color-mix(in srgb, rgb(var(--tint)) 12%, var(--base-panel));
+}
+
+/* Icon chips, buttons, tables, dialogs */
+.tint-icon {
+  background: linear-gradient(140deg, var(--solid), color-mix(in srgb, var(--solid) 68%, var(--base-panel)));
+  border-color: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 8px 16px -10px #000;
+}
+.workspace-stage [data-slot="button"]:not(:disabled) {
+  transition: transform 140ms ease, filter 140ms ease, background-color 140ms ease;
+}
+.workspace-stage [data-slot="button"]:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+.workspace-stage [data-slot="table-row"]:hover {
+  background: var(--base-main);
+}
+.workspace-stage input,
+.workspace-stage textarea,
+.workspace-stage [role="combobox"] {
+  border-color: var(--base-field-line) !important;
+}
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  border: 1px solid var(--base-dialog-line) !important;
+  box-shadow: inset 0 4px 0 rgb(var(--hue-violet)), 0 40px 80px -30px #000 !important;
+}
+
+/* No frosted glass or blurred light blobs anywhere: they washed the colours out. */
+*,
+*::before,
+*::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[class*="blur-2xl"],
+[class*="blur-3xl"] {
+  display: none;
+}
+
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #f6f3ff !important;
-  caret-color: #f6f3ff !important;
+  -webkit-text-fill-color: #f5fdfc !important;
+  caret-color: #f5fdfc !important;
   border-color: rgb(var(--hue-fuchsia) / 0.6) !important;
-  box-shadow: 0 0 0 1000px #0a0828 inset !important;
+  box-shadow: 0 0 0 1000px var(--base-panel) inset !important;
   transition: background-color 99999s ease-out 0s !important;
 }
 
@@ -757,3 +1033,182 @@ select:-webkit-autofill {
   32% { transform: rotate(-6deg); }
   40% { transform: rotate(0deg); }
 }
+
+/* ------------------------------------------------------------------ */
+/* Signed-in screens: patterned page, sidebar purple on components.     */
+/* Card tints stay only on the top band and icon chips.                 */
+/* ------------------------------------------------------------------ */
+html[data-role] .workspace-stage,
+html[data-role] .project-backdrop:not(:has(.app-shell)) {
+  background:
+    radial-gradient(circle at 100% 0%, #0891b2 0 11rem, #2563eb calc(11rem + 1px) 16rem, transparent calc(16rem + 1px)),
+    radial-gradient(circle at 0% 100%, #db2777 0 9rem, #7c3aed calc(9rem + 1px) 14rem, transparent calc(14rem + 1px)),
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(150deg, #17246b 0%, #221a6e 55%, #36176e 100%);
+}
+html[data-role] .workspace-stage [data-slot="card"],
+html[data-role] .workspace-stage .workspace-panel-surface {
+  border-color: var(--base-border) !important;
+  background: var(--base-main) !important;
+}
+html[data-role] .workspace-stage [data-slot="card"]:hover,
+html[data-role] .workspace-stage .workspace-panel-surface:hover {
+  border-color: var(--base-edge) !important;
+}
+html[data-role] .workspace-stage .workspace-inner-surface:not(.solid-tile) {
+  border-color: var(--base-border) !important;
+  background: var(--base-deep) !important;
+}
+html[data-role] .workspace-stage .medicine-foot {
+  border-color: var(--base-border);
+  background: var(--base-main-2);
+}
+html[data-role] .workspace-stage .section-band {
+  border-color: var(--base-border);
+  background: var(--base-header);
+}
+html[data-role] .workspace-stage [data-slot="table-row"] {
+  border-color: var(--base-divider);
+}
+html[data-role] .workspace-stage [data-slot="table-row"]:hover {
+  background: var(--base-raised);
+}
+html[data-role] .workspace-stage [data-slot="table-header"] [data-slot="table-row"]:hover {
+  background: transparent;
+}
+html[data-role] .workspace-stage [data-slot="table-row"][data-state="selected"] {
+  background: var(--base-accent);
+}
+
+/* Sign-in and sign-up in the same purple. */
+html[data-role] .auth-shell :is([class*="text-white/3"], [class*="text-white/4"], [class*="text-white/5"], [class*="text-white/6"], [class*="text-white/7"], .text-muted-foreground) {
+  color: var(--base-text-5);
+}
+html[data-role] .auth-shell [data-slot="button"][data-variant="outline"] {
+  border-color: var(--base-edge);
+}
+html[data-role] .auth-field {
+  border-color: var(--base-edge);
+}
+html[data-role] .auth-field::placeholder {
+  color: var(--base-text-hint);
+}
+html[data-role] .auth-field:focus-visible {
+  border-color: rgb(var(--hue-fuchsia) / 0.85);
+}
+html[data-role] .apex-hero-card {
+  border-color: var(--base-border);
+  background: var(--base-main);
+}
+
+/* Text on purple reads as clearly as the sidebar: no faded white. */
+html[data-role] [class*="text-white/"] {
+  color: var(--base-text-3) !important;
+}
+
+/* Page canvas: .auth-canvas above, reused behind signed-in screens. */
+
+/* ------------------------------------------------------------------ */
+/* Form controls: a dark well with a light edge, so every field stands  */
+/* out from the purple it sits on (pages, dialogs, sheets, popovers).   */
+/* ------------------------------------------------------------------ */
+html[data-role] {
+  --field-bg: #1a102e;
+  --field-line: #a994da;
+  --field-line-hover: #d9ccff;
+  --field-focus: #34d399;
+}
+
+html[data-role] :is(
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [data-slot="command-input"], [data-slot="input-group-control"]),
+  textarea,
+  select,
+  [data-slot="select-trigger"],
+  button[role="combobox"],
+  [data-slot="button"][data-variant="outline"],
+  [data-slot="command-input-wrapper"] [data-slot="input-group"],
+  .field-well
+) {
+  border: 1.5px solid var(--field-line) !important;
+  background-color: var(--field-bg) !important;
+  color: #ffffff !important;
+}
+
+html[data-role] :is(
+  input:not([type="checkbox"], [type="radio"], [type="file"], [data-slot="command-input"]),
+  textarea,
+  select,
+  [data-slot="select-trigger"],
+  button[role="combobox"],
+  [data-slot="button"][data-variant="outline"],
+  .field-well
+):hover:not(:disabled) {
+  border-color: var(--field-line-hover) !important;
+}
+
+html[data-role] :is(input:not([type="checkbox"], [type="radio"], [data-slot="command-input"]), textarea, select, button[role="combobox"]):focus-visible {
+  border-color: var(--field-focus) !important;
+  box-shadow: 0 0 0 3px rgb(52 211 153 / 0.35) !important;
+  outline: none;
+}
+
+html[data-role] :is(input, textarea, button[role="combobox"], [data-slot="select-trigger"])[aria-invalid="true"] {
+  border-color: #fb7185 !important;
+}
+
+html[data-role] :is(input, textarea)::placeholder {
+  color: #c9bce8 !important;
+  opacity: 1;
+}
+
+html[data-role] input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* Checkboxes, radios and switches */
+html[data-role] :is([data-slot="checkbox"], [data-slot="radio-group-item"]) {
+  border: 2px solid var(--field-line-hover) !important;
+  background-color: var(--field-bg) !important;
+}
+html[data-role] :is([data-slot="checkbox"], [data-slot="radio-group-item"]):is([data-state="checked"], [data-state="indeterminate"]) {
+  border-color: var(--field-focus) !important;
+  background-color: #059669 !important;
+  color: #ffffff !important;
+}
+html[data-role] [data-slot="switch"] {
+  border: 1.5px solid var(--field-line-hover) !important;
+  background-color: var(--field-bg) !important;
+}
+html[data-role] [data-slot="switch"][data-state="checked"] {
+  border-color: var(--field-focus) !important;
+  background-color: #059669 !important;
+}
+html[data-role] [data-slot="switch-thumb"] {
+  background-color: #ffffff !important;
+}
+html[data-role] input[type="radio"] {
+  accent-color: var(--field-focus);
+}
+
+/* Calendar */
+html[data-role] [data-slot="calendar"] {
+  border: 1.5px solid var(--field-line) !important;
+  border-radius: 1rem;
+  background: var(--field-bg) !important;
+  color: #ffffff;
+}
+html[data-role] [data-slot="calendar"] :is(th, [class*="text-stone-"], [class*="text-muted-foreground"]) {
+  color: #d9ccff !important;
+}
+html[data-role] [data-slot="calendar"] button[data-day]:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1.5px var(--field-line-hover);
+}
+html[data-role] [data-slot="calendar"] button:disabled {
+  opacity: 0.4;
+}
+
+html[data-role] :is(input, textarea, button[role="combobox"], [data-slot="select-trigger"]):disabled {
+  border-style: dashed !important;
+  opacity: 0.65;
+}
+

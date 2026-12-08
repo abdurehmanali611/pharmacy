@@ -10,6 +10,7 @@ import { DOCUMENT_ACCEPT } from "@/lib/printDocument";
 import { AddLineBar, LineNumber } from "@/components/manager/kit";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -45,10 +46,10 @@ const createEmptyLine = (): InvoiceLine => ({
   invoice_image: "",
 });
 
-const fieldLabelClass = "text-[0.65rem] font-bold uppercase tracking-[0.14em] text-violet-200";
+const fieldLabelClass = "text-[0.65rem] font-bold uppercase tracking-[0.14em] text-cyan-200";
 const fieldControlClass = "h-10 border-white/10 bg-white/[0.04] text-sm";
 const radioCardClass =
-  "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#a855f7]/12 bg-white/[0.035] px-3 py-2 text-center transition has-[[data-state=checked]]:ring-2";
+  "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#10b981]/12 bg-white/[0.035] px-3 py-2 text-center transition has-[[data-state=checked]]:ring-2";
 const radioLabelClass = "flex items-center justify-center text-center text-xs font-bold";
 
 const radioToneClass = {
@@ -65,15 +66,33 @@ const radioToneClass = {
     "has-[[data-state=checked]]:border-purple-400 has-[[data-state=checked]]:bg-purple-400/15 has-[[data-state=checked]]:ring-purple-400/45",
 } as const;
 
+/** Stays mounted while closed, so a half-filled batch is not lost. */
 export function BatchInvoiceDialog({
+  open,
+  onOpenChange,
   suppliers,
   onSuccess,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   suppliers: SupplierData[];
   onSuccess: () => void | Promise<void>;
 }) {
   const [lines, setLines] = useState<InvoiceLine[]>(() => [createEmptyLine()]);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingIds, setUploadingIds] = useState<string[]>([]);
+  const uploading = uploadingIds.length > 0;
+
+  const setLineUploading = (id: string, busy: boolean) =>
+    setUploadingIds((prev) => (busy ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
+
+  const requestOpen = (next: boolean) => {
+    if (!next && uploading) {
+      toast.info("Wait for the upload to finish");
+      return;
+    }
+    onOpenChange(next);
+  };
 
   const addLine = () => {
     setLines((prev) => [...prev, createEmptyLine()]);
@@ -108,6 +127,10 @@ export function BatchInvoiceDialog({
   const totalAmount = lines.reduce((sum, line) => sum + (Number(line.invoice_amount) || 0), 0);
 
   const handleSubmit = async () => {
+    if (uploading) {
+      toast.info("Wait for the upload to finish");
+      return;
+    }
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (!line.invoice_number.trim()) {
@@ -139,31 +162,38 @@ export function BatchInvoiceDialog({
       await createBatchInvoices(payload, setSubmitting);
       await onSuccess();
       setLines([createEmptyLine()]);
+      onOpenChange(false);
     } catch {
       // Handled in action
     }
   };
 
   return (
-    <section className="workspace-panel-surface overflow-hidden p-5 text-white sm:p-6">
-        <header className="border-b border-white/10 pb-4">
-          <div className="flex items-center gap-2.5">
+    <Dialog open={open} onOpenChange={requestOpen}>
+      <DialogContent
+        onInteractOutside={(event) => event.preventDefault()}
+        className="flex max-h-[92vh] min-w-0 flex-col gap-0 overflow-hidden bg-none bg-[var(--base-panel)] p-0 text-white sm:max-w-5xl"
+      >
+        <DialogHeader className="border-b border-[var(--base-edge)] bg-[var(--base-header)] px-5 py-4 pr-14 sm:px-6">
+          <div className="flex items-center gap-3">
             <span className="tint-icon tint-sky flex size-11 shrink-0 items-center justify-center rounded-2xl">
               <Receipt className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-display text-xl font-bold">Invoice intake</h2>
-              <p className="text-sm text-white/60">Record several bills or invoices at once.</p>
+              <DialogTitle className="font-display text-xl font-extrabold text-white">Add invoice</DialogTitle>
+              <DialogDescription className="text-sm font-medium text-cyan-200">
+                Record one invoice, or several at once.
+              </DialogDescription>
             </div>
           </div>
-        </header>
+        </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           <div className="space-y-3">
             {lines.map((line, index) => (
               <div
                 key={line.id}
-                className={`workspace-inner-surface relative p-5 tint-${LINE_TINTS[index % LINE_TINTS.length]}`}
+                className={`relative rounded-2xl border border-t-4 border-[rgb(var(--tint)/0.65)] bg-[var(--base-main)] p-4 sm:p-5 tint-${LINE_TINTS[index % LINE_TINTS.length]}`}
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-white/85"><LineNumber index={index} />Invoice</span>
@@ -341,6 +371,7 @@ export function BatchInvoiceDialog({
                     accept={DOCUMENT_ACCEPT}
                     disabled={submitting}
                     onChange={(url) => updateLine(line.id, "invoice_image", url)}
+                    onUploadingChange={(busy) => setLineUploading(line.id, busy)}
                   />
                 </div>
               </div>
@@ -350,8 +381,8 @@ export function BatchInvoiceDialog({
           <AddLineBar label="Add another line" onClick={addLine} />
         </div>
 
-        <footer className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-4 sm:flex-row">
-          <div className="flex items-center gap-4 text-xs text-white/70">
+        <footer className="flex flex-col items-center justify-between gap-3 border-t border-[var(--base-edge)] bg-[var(--base-main)] px-5 py-3.5 sm:flex-row sm:px-6">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-sky-200">
             <div>
               Total Invoices: <span className="font-bold text-white">{lines.length}</span>
             </div>
@@ -360,16 +391,20 @@ export function BatchInvoiceDialog({
             </div>
           </div>
           <div className="flex gap-2">
+            <Button type="button" variant="outline" disabled={submitting || uploading} onClick={() => requestOpen(false)}>
+              Close
+            </Button>
             <Button
               type="button"
-              disabled={submitting}
+              disabled={submitting || uploading}
               onClick={handleSubmit}
               className="min-w-52 gap-2"
             >
-              {submitting ? "Registering..." : `Register All ${lines.length} Invoices`}
+              {submitting ? "Registering..." : uploading ? "Uploading..." : `Register All ${lines.length} Invoices`}
             </Button>
           </div>
         </footer>
-    </section>
+      </DialogContent>
+    </Dialog>
   );
 }

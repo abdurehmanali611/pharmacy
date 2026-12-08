@@ -183,7 +183,7 @@ export function InventorySection({
               />
               <Button
                 type="button"
-                className="gap-1.5 bg-emerald-500 text-[#06231a] hover:bg-emerald-400"
+                className="gap-1.5 bg-none bg-emerald-500 text-[#06231a] hover:bg-emerald-400"
                 disabled={loading || !selected.length}
                 onClick={() => setDialogList(selected)}
               >

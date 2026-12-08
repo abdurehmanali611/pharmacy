@@ -10,9 +10,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[linear-gradient(120deg,#7c3aed,#d946ef)] text-white shadow-[0_4px_10px_-6px_rgba(217,70,239,0.6)] [a]:hover:brightness-110",
+          "bg-[linear-gradient(120deg,#059669,#0284c7)] text-white shadow-[0_4px_10px_-6px_rgba(6,182,212,0.6)] [a]:hover:brightness-110",
         secondary:
-          "border-cyan-300/40 bg-[linear-gradient(120deg,rgba(34,211,238,0.26),rgba(168,85,247,0.26))] text-cyan-100 [a]:hover:brightness-110",
+          "border-cyan-300/40 bg-[linear-gradient(120deg,rgba(34,211,238,0.26),rgba(16,200,150,0.26))] text-cyan-100 [a]:hover:brightness-110",
         destructive:
           "border-rose-400/45 bg-rose-500/18 text-rose-200 focus-visible:ring-rose-400/30 [a]:hover:bg-rose-500/30",
         outline:

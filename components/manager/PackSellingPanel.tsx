@@ -59,7 +59,7 @@ export function PackSellingPanel({
       className={cn(
         "overflow-hidden rounded-2xl border transition-colors",
         enabled
-          ? "border-fuchsia-300/35 bg-[linear-gradient(135deg,rgba(168,85,247,0.14),rgba(236,72,153,0.08)_55%,rgba(10,8,40,0.5))]"
+          ? "border-fuchsia-300/35 bg-[linear-gradient(135deg,rgba(16,200,150,0.14),rgba(56,189,248,0.08)_55%,rgb(var(--base-panel-rgb)/0.5))]"
           : "border-white/12 bg-white/[0.03]",
       )}
     >

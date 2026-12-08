@@ -40,7 +40,7 @@ export function CriticalLevelPanel({
     <div
       className={cn(
         "rounded-2xl border p-4 transition-colors",
-        amount !== "" ? "border-rose-300/35 bg-[linear-gradient(135deg,rgba(244,63,94,0.12),rgba(251,146,60,0.06)_60%,rgba(10,8,40,0.5))]" : "border-white/12 bg-white/[0.03]",
+        amount !== "" ? "border-rose-300/35 bg-[linear-gradient(135deg,rgba(244,63,94,0.12),rgba(251,146,60,0.06)_60%,rgb(var(--base-panel-rgb)/0.5))]" : "border-white/12 bg-white/[0.03]",
       )}
     >
       <div className="flex items-start gap-3">

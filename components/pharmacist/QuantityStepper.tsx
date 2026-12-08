@@ -46,7 +46,7 @@ export function QuantityStepper({
   };
 
   const btn = cn(
-    "flex shrink-0 items-center justify-center rounded-lg border border-white/14 bg-white/6 text-white/80 transition hover:border-fuchsia-300/50 hover:bg-white/14 hover:text-white disabled:cursor-not-allowed disabled:opacity-40",
+    "field-well flex shrink-0 items-center justify-center rounded-lg border border-white/14 bg-white/6 text-white/80 transition hover:border-fuchsia-300/50 hover:bg-white/14 hover:text-white disabled:cursor-not-allowed disabled:opacity-40",
     size === "sm" ? "size-7" : "size-9",
   );
 
@@ -84,7 +84,7 @@ export function QuantityStepper({
           }
         }}
         className={cn(
-          "rounded-lg border border-white/14 bg-[#0a0824]/80 text-center font-semibold tabular-nums text-white outline-none transition focus:border-fuchsia-300/70 focus:ring-2 focus:ring-fuchsia-400/25 disabled:opacity-50",
+          "rounded-lg border border-white/14 bg-[var(--base-panel)]/80 text-center font-semibold tabular-nums text-white outline-none transition focus:border-fuchsia-300/70 focus:ring-2 focus:ring-fuchsia-400/25 disabled:opacity-50",
           size === "sm" ? "h-7 w-12 text-xs" : "h-9 w-16 text-sm",
         )}
       />

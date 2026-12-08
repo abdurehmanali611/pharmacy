@@ -159,7 +159,7 @@ api.interceptors.response.use(
         clearAuthCookie();
         delete api.defaults.headers.common["Authorization"];
         if (typeof window !== "undefined") {
-          window.location.href = "/Login";
+          window.location.href = "/";
         }
         return Promise.reject(error);
       }
@@ -171,7 +171,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // If refresh fails, redirect to login
         if (typeof window !== "undefined") {
-          window.location.href = "/Login";
+          window.location.href = "/";
         }
         return Promise.reject(refreshError);
       }
@@ -456,26 +456,6 @@ export async function createSalesAgents(
   }
 }
 
-export async function updateSalesAgent(
-  id: number | string,
-  data: { full_name: string; username?: string; password?: string },
-  setLoading: (loading: boolean) => void,
-) {
-  try {
-    setLoading(true);
-    const payload: { full_name: string; username?: string; password?: string } = { full_name: data.full_name };
-    if (data.username) payload.username = data.username;
-    if (data.password) payload.password = data.password;
-    const response = await api.patch(`/user/${id}/`, payload);
-    toast.success("Sales agent updated");
-    return response.data as UserData;
-  } catch (error: any) {
-    toast.error(getApiErrorMessage(error, "Failed to update sales agent"));
-  } finally {
-    setLoading(false);
-  }
-}
-
 export async function deleteUser(id: number, setLoading: (loading: boolean) => void) {
   try {
     setLoading(true);
@@ -751,12 +731,21 @@ export async function createBatchMedicines(
   }
 }
 
+/** Every page of a list, so totals built from it never stop at the server's page size. */
+async function fetchAllPages<T extends { id: unknown }>(url: string, params: Record<string, unknown> = {}) {
+  const rows = new Map<string, T>();
+  for (let page = 1; ; page++) {
+    const { data } = await api.get(url, { params: { ...params, page_size: 1000, page } });
+    // Keyed by id: a record added while paging shifts rows onto the next page.
+    for (const row of unwrapResults<T>(data)) rows.set(String(row.id), row);
+    if (Array.isArray(data) || !data?.next) break;
+  }
+  return [...rows.values()];
+}
+
 export async function fetchMedicine() {
   try {
-    const response = await api.get("/medicines/", {
-      params: { page_size: 500, ordering: "-created_at" },
-    });
-    return unwrapResults<MedicineData>(response.data);
+    return await fetchAllPages<MedicineData>("/medicines/", { ordering: "-created_at" });
   } catch (error: any) {
     toast.error(getApiErrorMessage(error, "Failed to fetch medicines"));
   }
@@ -800,11 +789,27 @@ export async function fetchMedicinePage(params?: {
   }
 }
 
-export async function EditMedicine(data: updateMedicine, setLoading: (loading: boolean) => void) {
+/**
+ * `original` is the medicine as the form was filled in. Sales and payments may have been recorded
+ * since, so the quantity is applied as a change to today's stock and an untouched paid amount is
+ * left at today's value.
+ */
+export async function EditMedicine(
+  data: updateMedicine,
+  original: MedicineData,
+  setLoading: (loading: boolean) => void,
+) {
   try {
     setLoading(true);
+    const { data: current } = await api.get<MedicineData>(`/medicines/${data.id}/`);
+    const added = Number(data.quantity) - Number(original.quantity);
+    const quantity = Math.max(0, Number(current.quantity) + added);
+    const originalPaid = Number(original.paid_amount ?? Number(original.quantity) * Number(original.cost));
+    const paidUntouched = Number(data.paid_amount) === originalPaid && current.paid_amount != null;
     const payload = {
       ...data,
+      quantity,
+      paid_amount: paidUntouched ? Number(current.paid_amount) : data.paid_amount,
       supplier_id: Number(data.supplier_id),
       expiry_date:
         data.expiry_date instanceof Date
@@ -813,6 +818,9 @@ export async function EditMedicine(data: updateMedicine, setLoading: (loading: b
     };
     const response = await api.put(`/medicines/${data.id}/`, payload);
     toast.success("Medicine updated");
+    if (quantity !== Number(data.quantity)) {
+      toast.info(`Stock changed while you were editing, so the quantity was saved as ${quantity}.`);
+    }
     return response.data;
   } catch (error: any) {
     toast.error(getApiErrorMessage(error, "Failed to edit medicine"));
@@ -869,10 +877,7 @@ export async function CreatePurchase(data: purchaseMedicine, setLoading: (loadin
 
 export async function fetchPurchase() {
   try {
-    const response = await api.get("/purchases/", {
-      params: { page_size: 500 },
-    });
-    return unwrapResults<PurchaseData>(response.data);
+    return await fetchAllPages<PurchaseData>("/purchases/");
   } catch (error: any) {
     toast.error(getApiErrorMessage(error, "Failed to fetch purchases"));
   }
@@ -1485,6 +1490,7 @@ export async function fetchSignupRegistrationStatus(username: string) {
     transaction_ref?: string;
     payment_channel?: string;
     rejection_reason?: string;
+    request_reset?: boolean;
     detail?: string;
   };
 }

@@ -5,8 +5,7 @@ import * as React from "react";
 import { format } from "date-fns";
 import { CalendarIcon, ImageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Image from "next/image";
-import { Camera, FileText } from "lucide-react";
+import { Camera, FileText, Loader2, Trash2 } from "lucide-react";
 import { isPdfUrl } from "@/lib/printDocument";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { Controller } from "react-hook-form";
@@ -101,6 +100,7 @@ type BaseProps<T extends FieldValues> = {
   dialogActionLabel?: string;
   dialogCancelLabel?: string;
   onAlertAction?: () => void;
+  onUploadingChange?: (uploading: boolean) => void; // IMAGE_UPLOADER
 };
 
 type ControlledProps<T extends FieldValues> = BaseProps<T> & {
@@ -125,6 +125,7 @@ export const CloudinaryImageUploader = ({
   accept,
   disabled,
   onChange,
+  onUploadingChange,
 }: {
   id: string;
   value: unknown;
@@ -132,6 +133,8 @@ export const CloudinaryImageUploader = ({
   accept?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
+  /** Lets a surrounding dialog stay open and hold back saving while a file is on its way. */
+  onUploadingChange?: (uploading: boolean) => void;
 }) => {
   const [previewUrl, setPreviewUrl] = React.useState<string>(
     typeof value === "string" ? value : "",
@@ -139,6 +142,17 @@ export const CloudinaryImageUploader = ({
   const [uploading, setUploading] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
   const [previewIsPdf, setPreviewIsPdf] = React.useState(false);
+  const [dragging, setDragging] = React.useState(false);
+
+  const reportRef = React.useRef(onUploadingChange);
+  React.useEffect(() => {
+    reportRef.current = onUploadingChange;
+  });
+  React.useEffect(() => {
+    if (!uploading) return;
+    reportRef.current?.(true);
+    return () => reportRef.current?.(false);
+  }, [uploading]);
 
   React.useEffect(() => {
     (() => {
@@ -146,39 +160,18 @@ export const CloudinaryImageUploader = ({
     })();
   }, [value]);
 
-  const handleCameraCapture = async (file: File) => {
-    const localPreview = URL.createObjectURL(file);
-    setPreviewIsPdf(false);
-    setPreviewUrl(localPreview);
-    setUploading(true);
-
-    try {
-      const uploadedUrl = await uploadImageToCloudinary(file);
-      onChange(uploadedUrl);
-      setPreviewUrl(uploadedUrl);
-      toast.success("Photo captured and uploaded successfully");
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Photo upload failed";
-      toast.error(message);
-      setPreviewUrl(typeof value === "string" ? value : "");
-    } finally {
-      URL.revokeObjectURL(localPreview);
-      setUploading(false);
+  const uploadFile = async (file: File, doneMessage?: string) => {
+    const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!pdf && !file.type.startsWith("image/")) {
+      toast.error("Choose an image file");
+      return;
     }
-  };
-
-  const handleImageUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
+    if (pdf && !accept?.includes("pdf")) {
+      toast.error("A PDF cannot be used here. Choose an image.");
       return;
     }
 
     const localPreview = URL.createObjectURL(file);
-    const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     setPreviewIsPdf(pdf);
     setPreviewUrl(localPreview);
     setUploading(true);
@@ -187,25 +180,58 @@ export const CloudinaryImageUploader = ({
       const uploadedUrl = await uploadImageToCloudinary(file);
       onChange(uploadedUrl);
       setPreviewUrl(uploadedUrl);
-      toast.success(pdf ? "PDF uploaded successfully" : "Image uploaded successfully");
+      toast.success(doneMessage ?? (pdf ? "PDF uploaded successfully" : "Image uploaded successfully"));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Image upload failed";
-      toast.error(message);
+      toast.error(error instanceof Error ? error.message : "Upload failed");
+      setPreviewIsPdf(false);
       setPreviewUrl(typeof value === "string" ? value : "");
     } finally {
       URL.revokeObjectURL(localPreview);
       setUploading(false);
-      event.target.value = "";
     }
   };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Cleared so picking the same file again after a failure still triggers.
+    event.target.value = "";
+    if (file) void uploadFile(file);
+  };
+
+  const handleCameraCapture = (file: File) => void uploadFile(file, "Photo captured and uploaded successfully");
+
+  const busy = disabled || uploading;
 
   return (
     <div className="rounded-2xl border border-dashed border-white/15 bg-white/6 p-4">
       <label
         htmlFor={id}
-        className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-8 text-center"
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!busy) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const file = event.dataTransfer.files?.[0];
+          if (file && !busy) void uploadFile(file);
+        }}
+        className={cn(
+          "field-well relative flex cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border bg-white/5 px-4 py-8 text-center transition-colors",
+          dragging && "!border-emerald-300 !bg-emerald-900",
+        )}
       >
+        {uploading ? (
+          <div
+            role="status"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--base-deep)]/90"
+          >
+            <Loader2 className="size-8 animate-spin text-emerald-300" />
+            <p className="text-sm font-bold text-white">Uploading…</p>
+            <p className="text-xs text-sky-200">Please keep this window open</p>
+          </div>
+        ) : null}
         {previewUrl && (previewIsPdf || isPdfUrl(previewUrl)) ? (
           <div className="relative flex h-40 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-white/10 bg-white/4">
             <FileText className="size-10 text-rose-300" />
@@ -225,12 +251,8 @@ export const CloudinaryImageUploader = ({
           </div>
         ) : previewUrl ? (
           <div className="relative h-40 w-full overflow-hidden rounded-2xl border border-white/10">
-            <Image
-              src={previewUrl}
-              alt="Uploaded preview"
-              fill
-              className="object-cover"
-            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={previewUrl} alt="Uploaded preview" className="h-full w-full bg-white object-contain" />
             <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity hover:opacity-100">
               {uploading ? "Uploading..." : "Change image"}
             </div>
@@ -275,6 +297,24 @@ export const CloudinaryImageUploader = ({
           <Camera className="h-4 w-4 text-apex-orange-light" />
           Take a photo
         </Button>
+        {previewUrl && !uploading ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setPreviewUrl("");
+              setPreviewIsPdf(false);
+              onChange("");
+            }}
+            className="gap-1.5 text-rose-300 hover:bg-rose-500/15 hover:text-rose-200"
+          >
+            <Trash2 className="h-4 w-4" />
+            Remove
+          </Button>
+        ) : null}
+        <p className="ml-auto hidden text-xs text-sky-200 sm:block">or drop a file above</p>
       </div>
       <CameraDialog
         open={cameraOpen}
@@ -334,6 +374,7 @@ const CustomFormField = <T extends FieldValues>(
     accept,
     addPlaceholder,
     renderSkeleton,
+    onUploadingChange,
   } = props as ControlledProps<T>;
 
   return (
@@ -504,7 +545,7 @@ const CustomFormField = <T extends FieldValues>(
                       key={option.value}
                       orientation="horizontal"
                       className={cn(
-                        "rounded-2xl border border-white/10 bg-white/6",
+                        "field-well rounded-2xl border",
                         radioOrientation === "horizontal" ? "p-3" : "p-4",
                       )}
                     >
@@ -533,7 +574,7 @@ const CustomFormField = <T extends FieldValues>(
               {fieldType === formFieldTypes.SWITCH ? (
                 <Field
                   orientation="horizontal"
-                  className="justify-between rounded-2xl border border-white/10 bg-white/6 p-4"
+                  className="field-well justify-between rounded-2xl border p-4"
                 >
                   <FieldContent className="gap-1">
                     <FieldLabel
@@ -563,6 +604,7 @@ const CustomFormField = <T extends FieldValues>(
                   accept={accept}
                   disabled={disabled}
                   onChange={(uploadedUrl) => field.onChange(uploadedUrl)}
+                  onUploadingChange={onUploadingChange}
                 />
               ) : null}
 

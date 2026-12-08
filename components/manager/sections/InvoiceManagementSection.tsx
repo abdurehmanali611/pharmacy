@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
-import { CalendarDays, FileText, Pencil, Printer, Receipt } from "lucide-react";
-import { DOCUMENT_ACCEPT, isPdfUrl, printDocument } from "@/lib/printDocument";
-import Image from "next/image";
+import { Pencil, Plus, Printer, Receipt } from "lucide-react";
+import { toast } from "sonner";
+import { DOCUMENT_ACCEPT, printDocument } from "@/lib/printDocument";
 import type { z } from "zod";
 
 import CustomFormField, { formFieldTypes } from "@/components/customFormField";
 import { ConfirmDeleteButton } from "@/components/manager/ConfirmDeleteButton";
 import { EmptyState, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import { ExportMenu } from "@/components/manager/ExportMenu";
+import { InvoiceCell, InvoiceSheet } from "@/components/manager/report/InvoiceDetail";
 import { paginateItems, TablePagination } from "@/components/manager/TablePagination";
 import { BatchInvoiceDialog } from "@/components/manager/batch/BatchInvoiceDialog";
 import {
@@ -39,8 +40,19 @@ import type { InvoiceData, SupplierData } from "@/lib/actions";
 
 const INVOICE_PAGE_SIZE = 10;
 
+const PILL = "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.68rem] font-bold";
+
+// Supplier and date drop out on narrow screens; the detail sheet keeps them.
+const INVOICE_COLUMNS = [
+  ["Invoice", "w-[32%] max-md:w-auto"],
+  ["Supplier", "hidden md:table-cell"],
+  ["Amount & status", "max-sm:w-[30%]"],
+  ["Date", "hidden lg:table-cell"],
+  ["Actions", "w-[7.25rem] text-right"],
+] as const;
+
 const radioCardClass =
-  "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#a855f7]/12 bg-white/[0.035] px-3 py-2 text-center transition has-[[data-state=checked]]:ring-2";
+  "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#10b981]/12 bg-white/[0.035] px-3 py-2 text-center transition has-[[data-state=checked]]:ring-2";
 const radioLabelClass = "flex items-center justify-center text-center text-xs font-bold";
 
 const radioToneClass = {
@@ -244,6 +256,9 @@ export function InvoiceManagementSection({
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [adding, setAdding] = useState(false);
+  const [detail, setDetail] = useState<InvoiceData | null>(null);
+  const [editUploading, setEditUploading] = useState(false);
   const filteredInvoices = invoices.filter((invoice) => {
     if (statusFilter !== "all" && invoice.invoice_status !== statusFilter) return false;
     const q = search.trim().toLowerCase();
@@ -265,8 +280,17 @@ export function InvoiceManagementSection({
 
       <div className="flex flex-col gap-6">
         {invoiceToEdit ? (
-          <Dialog open onOpenChange={(open) => { if (!open) onCancelEdit(); }}>
-            <DialogContent className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-5xl">
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (open) return;
+              if (editUploading) toast.info("Wait for the upload to finish");
+              else onCancelEdit();
+            }}
+          >
+            <DialogContent
+              onInteractOutside={(event) => event.preventDefault()}
+              className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-5xl">
               <DialogHeader className="border-b border-white/10 px-6 py-5 pr-14">
                 <div className="flex items-center gap-3">
                   <span className="tint-icon tint-sky flex size-10 shrink-0 items-center justify-center rounded-xl">
@@ -290,7 +314,16 @@ export function InvoiceManagementSection({
                 </div>
               </div>
 
-              <form className="grid gap-5 p-5 sm:p-6" onSubmit={form.handleSubmit(onSubmit)}>
+              <form
+                className="grid gap-5 p-5 sm:p-6"
+                onSubmit={form.handleSubmit((data) => {
+                  if (editUploading) {
+                    toast.info("Wait for the upload to finish");
+                    return;
+                  }
+                  return onSubmit(data);
+                })}
+              >
                 <div className="grid gap-3 md:grid-cols-3">
                   <CustomFormField
                     name="invoice_number"
@@ -299,7 +332,7 @@ export function InvoiceManagementSection({
                     label="Invoice number"
                     placeholder="e.g. INV-2026-0042"
                     labelClassName="text-xs font-semibold text-white/65"
-                    inputClassName="h-11 rounded-lg border-white/14 bg-[#120f3a] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
+                    inputClassName="h-11 rounded-lg border-white/14 bg-[var(--base-main)] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
                   />
                   <div className="space-y-2">
                     <label htmlFor="invoice-supplier" className="text-xs font-semibold text-white/65">Supplier</label>
@@ -318,7 +351,7 @@ export function InvoiceManagementSection({
                           placeholder={suppliers.length ? "Select supplier" : "Add suppliers first"}
                           searchPlaceholder="Search suppliers..."
                           disabled={!suppliers.length}
-                          className="h-11 rounded-lg border-white/14 bg-[#120f3a] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
+                          className="h-11 rounded-lg border-white/14 bg-[var(--base-main)] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
                         />
                       )}
                     />
@@ -333,7 +366,7 @@ export function InvoiceManagementSection({
                     label="Invoice date"
                     placeholder="Pick invoice date"
                     labelClassName="text-xs font-semibold text-white/65"
-                    inputClassName="h-11 w-full justify-between rounded-lg border-white/14 bg-[#120f3a] px-3 text-white shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
+                    inputClassName="h-11 w-full justify-between rounded-lg border-white/14 bg-[var(--base-main)] px-3 text-white shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
                   />
                 </div>
 
@@ -345,7 +378,7 @@ export function InvoiceManagementSection({
                   placeholder="0.00"
                   type="number"
                   labelClassName="text-xs font-semibold text-white/65"
-                  inputClassName="h-11 rounded-lg border-white/14 bg-[#120f3a] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
+                  inputClassName="h-11 rounded-lg border-white/14 bg-[var(--base-main)] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20"
                 />
 
                 <div className="space-y-3">
@@ -368,6 +401,7 @@ export function InvoiceManagementSection({
                       label="Invoice image"
                       placeholder="Upload invoice scan, PDF or receipt photo"
                       accept={DOCUMENT_ACCEPT}
+                      onUploadingChange={setEditUploading}
                       className="items-center **:data-[slot=field-label]:text-center"
                     />
                   </div>
@@ -381,19 +415,17 @@ export function InvoiceManagementSection({
                 </div>
 
                 <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-4">
-                  <Button type="button" variant="outline" className="border-white/14 bg-white/5" onClick={onCancelEdit}>
+                  <Button type="button" variant="outline" className="border-white/14 bg-white/5" disabled={editUploading} onClick={onCancelEdit}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={loading || !suppliers.length}>
-                    {loading ? "Saving..." : "Update invoice"}
+                  <Button type="submit" disabled={loading || editUploading || !suppliers.length}>
+                    {loading ? "Saving..." : editUploading ? "Uploading..." : "Update invoice"}
                   </Button>
                 </div>
               </form>
             </DialogContent>
           </Dialog>
-        ) : (
-          <BatchInvoiceDialog suppliers={suppliers} onSuccess={onRefresh} />
-        )}
+        ) : null}
 
         <Card className={cn(workspacePanelClass, "overflow-hidden")}>
           <CardContent className="space-y-5 p-5 sm:p-6">
@@ -403,6 +435,15 @@ export function InvoiceManagementSection({
               title="Invoice records"
               subtitle={`Showing ${filteredInvoices.length} of ${invoices.length} · supplier and sales invoices`}
               right={
+                <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  className="gap-1.5 bg-none bg-emerald-400 font-bold text-[#06231a] hover:bg-emerald-300"
+                  onClick={() => setAdding(true)}
+                >
+                  <Plus className="size-4" />
+                  Add invoice
+                </Button>
                 <ExportMenu
                   build={() => {
                     const total = filteredInvoices.reduce((sum, i) => sum + Number(i.invoice_amount || 0), 0);
@@ -445,6 +486,7 @@ export function InvoiceManagementSection({
                     };
                   }}
                 />
+                </div>
               }
             />
             <ListToolbar
@@ -460,13 +502,13 @@ export function InvoiceManagementSection({
                 { value: "unpaid", label: "Credit" },
               ]}
             />
-            <div className={cn(workspaceInnerPanelClass, "overflow-x-auto")}>
-              <Table>
+            <div className={cn(workspaceInnerPanelClass, "overflow-hidden")}>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="border-white/10 hover:bg-transparent">
-                    {["Invoice", "Supplier", "Date", "Amount", "Status", "Actions"].map((header) => (
-                      <TableHead key={header} className={tableHeadClass}>
-                        {header}
+                    {INVOICE_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                        {label}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -475,55 +517,37 @@ export function InvoiceManagementSection({
                   {pagedInvoices.length ? (
                     pagedInvoices.map((invoice) => (
                       <TableRow key={invoice.id} className="border-white/8">
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            {invoice.invoice_image && isPdfUrl(invoice.invoice_image) ? (
-                              <a
-                                href={invoice.invoice_image}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="Open scanned PDF"
-                                className="tint-icon tint-rose flex size-11 shrink-0 items-center justify-center rounded-2xl"
-                              >
-                                <FileText className="h-4 w-4" />
-                              </a>
-                            ) : invoice.invoice_image ? (
-                              <Image
-                                src={invoice.invoice_image}
-                                alt={`Invoice ${invoice.invoice_number}`}
-                                width={44}
-                                height={44}
-                                className="size-11 shrink-0 rounded-2xl border border-white/20 object-cover"
-                              />
-                            ) : (
-                              <span className="tint-icon tint-sky flex size-11 shrink-0 items-center justify-center rounded-2xl">
-                                <Receipt className="h-4 w-4" />
+                        <TableCell className="px-2.5 py-2.5">
+                          <InvoiceCell invoice={invoice} onOpen={() => setDetail(invoice)} />
+                          <div className="mt-1.5 flex flex-wrap gap-1 sm:pl-[2.875rem]">
+                            <span className={cn(PILL, "border-cyan-300/50 bg-cyan-400/15 text-cyan-200")}>
+                              {invoice.invoice_type === "sale" ? "Sale" : "Purchase"}
+                            </span>
+                            {invoice.invoice_status === "paid" ? (
+                              <span className={cn(PILL, "border-violet-300/50 bg-violet-400/15 text-violet-200")}>
+                                {invoice.invoice_payment_method}
                               </span>
-                            )}
-                            <div className="space-y-1">
-                              <p className="font-bold text-white">{invoice.invoice_number}</p>
-                              <p className="text-xs capitalize text-white/55">
-                                {invoice.invoice_type}
-                                {invoice.invoice_status === "paid" ? ` · ${invoice.invoice_payment_method}` : ""}
-                              </p>
-                            </div>
+                            ) : null}
                           </div>
                         </TableCell>
-                        <TableCell className="text-white/80">{invoice.supplier_name || "No supplier"}</TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-1.5 text-white/75">
-                            <CalendarDays className="size-3.5 text-cyan-300" />
-                            {format(parseISO(invoice.invoice_date), "PPP")}
-                          </span>
+                        <TableCell className="hidden px-2.5 py-2.5 md:table-cell">
+                          <p className="truncate font-semibold text-cyan-200" title={invoice.supplier_name}>
+                            {invoice.supplier_name || "No supplier"}
+                          </p>
                         </TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center rounded-xl border border-sky-300/40 bg-[linear-gradient(135deg,rgba(56,189,248,0.24),rgba(168,85,247,0.2))] px-3 py-1 font-display text-sm font-bold tabular-nums text-white">
+                        <TableCell className="px-2.5 py-2.5">
+                          <p className="truncate font-display font-bold tabular-nums text-emerald-300" title={formatCurrency(invoice.invoice_amount)}>
                             {formatCurrency(invoice.invoice_amount)}
-                          </span>
+                          </p>
+                          <p className={cn("text-xs font-bold", invoice.invoice_status === "paid" ? "text-sky-200" : "text-rose-300")}>
+                            {invoice.invoice_status === "paid" ? "Paid" : "Credit"}
+                          </p>
                         </TableCell>
-                        <TableCell>{statusBadge(invoice.invoice_status)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
+                        <TableCell className="hidden px-2.5 py-2.5 lg:table-cell">
+                          <p className="truncate font-semibold text-white">{format(parseISO(invoice.invoice_date), "MMM d, yyyy")}</p>
+                        </TableCell>
+                        <TableCell className="px-1.5 py-2.5">
+                          <div className="flex items-center justify-end gap-1">
                             {invoice.invoice_image ? (
                               <Button
                                 size="icon-sm"
@@ -557,12 +581,12 @@ export function InvoiceManagementSection({
                     ))
                   ) : (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={6} className="p-4">
+                      <TableCell colSpan={INVOICE_COLUMNS.length} className="whitespace-normal p-4">
                         <EmptyState
                           icon={Receipt}
                           tint="sky"
                           title={invoices.length ? "No invoices match" : "No invoices added yet"}
-                          description={invoices.length ? "Try another search or status." : "Add an invoice above to see it here."}
+                          description={invoices.length ? "Try another search or status." : "Use Add invoice to record the first one."}
                         />
                       </TableCell>
                     </TableRow>
@@ -584,6 +608,8 @@ export function InvoiceManagementSection({
         </Card>
       </div>
 
+      <BatchInvoiceDialog open={adding} onOpenChange={setAdding} suppliers={suppliers} onSuccess={onRefresh} />
+      <InvoiceSheet invoice={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }

@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { format, parseISO } from "date-fns";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { BadgeCheck, Banknote, HandCoins, History, Hourglass, PackageCheck, Pencil, Pill, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
-import { AddLineBar, Chip, EmptyState, FieldLabel, LineNumber, SectionTitle, tableHeadClass } from "@/components/manager/kit";
+import { AddLineBar, EmptyState, FieldLabel, LineNumber, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import { ConfirmDeleteButton } from "@/components/manager/ConfirmDeleteButton";
 import { ExportMenu } from "@/components/manager/ExportMenu";
+import { categoryName, DetailBlock, MedicineCell, MedicineSheet } from "@/components/manager/report/CreditMedicine";
+import { Headline, RecordHover, RecordSheet } from "@/components/manager/report/RecordDetail";
+import { paginateItems, TablePagination } from "@/components/manager/TablePagination";
 import { WorkspacePanel, WorkspaceSectionHeader } from "@/components/manager/workspace";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +32,61 @@ type PayLine = {
 
 const newLine = (): PayLine => ({ id: crypto.randomUUID(), medicineIds: [], fullyPaid: false, amount: "" });
 const money = (n: number) => Math.round(n * 100) / 100;
+const PAGE_SIZE = 10;
+
+const PAYMENT_COLUMNS = [
+  ["Medicine & date", "w-[40%] max-md:w-auto"],
+  ["Supplier", "hidden md:table-cell"],
+  ["Paid & status", "text-right max-sm:w-[36%]"],
+  ["Actions", "w-[5.5rem] text-right"],
+] as const;
+
+const paymentLead = (
+  <span className="tint-icon tint-violet flex size-9 items-center justify-center rounded-xl">
+    <Banknote className="size-4" />
+  </span>
+);
+
+// Supplier, progress and date drop out as the screen narrows; the detail sheet keeps them.
+const CREDIT_COLUMNS = [
+  ["Medicine", "w-[34%] max-md:w-auto"],
+  ["Supplier", "hidden md:table-cell"],
+  ["Owed", "text-right max-sm:w-[40%]"],
+  ["Paid", "hidden sm:table-cell"],
+  ["Since", "hidden xl:table-cell w-[13%]"],
+] as const;
+
+// The name gets its own line; when space runs short the category gives way before the supplier.
+function CreditOption({ m }: { m: MedicineData }) {
+  return (
+    <span className="block min-w-0">
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0 break-words font-bold text-white">{m.name}</span>
+        <span className="shrink-0 text-xs font-bold tabular-nums text-rose-300">{formatCurrency(creditDue(m))}</span>
+      </span>
+      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
+        <span className="min-w-0 shrink truncate font-semibold text-cyan-300" title={m.supplier_name}>
+          {m.supplier_name || "No supplier"}
+        </span>
+        <span className="min-w-0 shrink-[1000] truncate text-amber-300" title={categoryName(m.category)}>
+          · {categoryName(m.category)}
+        </span>
+        {m.batch_number ? <span className="ml-auto shrink-[100000] truncate text-sky-200">{m.batch_number}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/** One chosen item on the closed combobox button. */
+function CreditChoice({ m }: { m: MedicineData }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="min-w-0 shrink truncate font-bold text-white">{m.name}</span>
+      <span className="min-w-0 shrink-[1000] truncate text-xs font-semibold text-cyan-300">{m.supplier_name || "No supplier"}</span>
+      <span className="min-w-0 shrink-[100000] truncate text-xs text-amber-300">· {categoryName(m.category)}</span>
+    </span>
+  );
+}
 
 export function CreditManagementSection({
   medicines,
@@ -45,6 +103,12 @@ export function CreditManagementSection({
   const [editAmount, setEditAmount] = useState("");
   const [editFull, setEditFull] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [payDetail, setPayDetail] = useState<CreditPaymentData | null>(null);
+  const [payPage, setPayPage] = useState(1);
+  const [creditPage, setCreditPage] = useState(1);
+  // safePage steps back on its own when the last row of a page is deleted.
+  const pagedPayments = paginateItems(payments, payPage, PAGE_SIZE);
+  const [detail, setDetail] = useState<{ m: MedicineData; priority: number; age: number } | null>(null);
 
   const medicineById = useMemo(() => new Map(medicines.map((m) => [String(m.id), m])), [medicines]);
   // The most this payment can be: what is still owed plus what this payment already covers.
@@ -84,6 +148,8 @@ export function CreditManagementSection({
   );
   const byId = useMemo(() => new Map(creditItems.map((m) => [String(m.id), m])), [creditItems]);
 
+  const pagedCredit = paginateItems(creditItems, creditPage, PAGE_SIZE);
+
   const totalDue = creditItems.reduce((s, m) => s + creditDue(m), 0);
   const partial = creditItems.filter((m) => paidAmount(m) > 0.01).length;
   const totalPaidOnCredit = creditItems.reduce((s, m) => s + paidAmount(m), 0);
@@ -120,9 +186,10 @@ export function CreditManagementSection({
       .filter((m) => line.medicineIds.includes(String(m.id)) || !lines.some((l) => l.medicineIds.includes(String(m.id))))
       .map((m) => ({
         value: String(m.id),
-        label: `${m.name}${m.batch_number ? ` · ${m.batch_number}` : ""}`,
-        hint: `${m.supplier_name ? `${m.supplier_name} · ` : ""}owes ${formatCurrency(creditDue(m))}`,
-        keywords: `${m.supplier_name ?? ""} ${m.batch_number ?? ""}`,
+        label: m.name,
+        keywords: `${m.supplier_name ?? ""} ${categoryName(m.category)} ${m.batch_number ?? ""}`,
+        content: <CreditOption m={m} />,
+        selectedContent: <CreditChoice m={m} />,
       }));
 
   const lineProblem = (line: PayLine): string | null => {
@@ -220,7 +287,7 @@ export function CreditManagementSection({
             { label: "Paid so far", value: formatCurrency(totalPaidOnCredit), hint: "On items still on credit", icon: Banknote, tint: "tint-emerald" },
             { label: "This payment", value: formatCurrency(payTotal), hint: `${lines.reduce((n, l) => n + l.medicineIds.length, 0)} item${lines.reduce((n, l) => n + l.medicineIds.length, 0) === 1 ? "" : "s"} selected`, icon: Wallet, tint: "tint-violet" },
           ].map((k) => (
-            <div key={k.label} className={cn("workspace-inner-surface flex items-center gap-3 p-4", k.tint)}>
+            <div key={k.label} className={cn("workspace-inner-surface solid-tile flex items-center gap-3 p-4", k.tint)}>
               <span className="tint-icon flex size-11 shrink-0 items-center justify-center rounded-xl">
                 <k.icon className="size-5" />
               </span>
@@ -255,18 +322,28 @@ export function CreditManagementSection({
                 const problem = lineProblem(line);
                 const remaining = m ? Math.max(0, money(due - amount)) : null;
                 return (
-                  <div key={line.id} className="workspace-inner-surface grid items-center gap-4 p-4 lg:grid-cols-[2.5rem_minmax(0,1.6fr)_auto_minmax(0,1fr)_2.5rem]">
+                  <div key={line.id} className="workspace-inner-surface grid items-center gap-4 p-4 lg:grid-cols-[2.5rem_minmax(0,2.4fr)_auto_minmax(0,1fr)_2.5rem]">
                     <LineNumber index={index} />
 
-                    <div>
+                    <div className="min-w-0">
                       <FieldLabel icon={Pill} tone="violet">Credit item</FieldLabel>
                       <MultiCombobox
                         values={line.medicineIds}
                         onChange={(values) => update(line.id, { medicineIds: values, fullyPaid: false, amount: "" })}
                         options={optionsFor(line)}
                         placeholder="Select one or more credit items…"
-                        searchPlaceholder="Search credit items…"
+                        searchPlaceholder="Search name, supplier or category…"
+                        contentClassName="min-w-[min(30rem,calc(100vw-2rem))]"
                       />
+                      {picked.length > 1 ? (
+                        <ul className="mt-2 max-h-48 divide-y divide-[var(--base-divider)] overflow-y-auto rounded-xl border border-[var(--base-border)] bg-[var(--base-deep)] px-3">
+                          {picked.map((item) => (
+                            <li key={item.id} className="py-2">
+                              <CreditOption m={item} />
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {m ? (
                         <p className="mt-1.5 text-xs text-white/60">
                           {m.length === 1
@@ -352,47 +429,68 @@ export function CreditManagementSection({
       <WorkspacePanel className="space-y-4 p-5 sm:p-6">
         <SectionTitle icon={HandCoins} tint="pink" title="Items on credit" subtitle="Oldest first — what is still owed to suppliers" />
         {creditItems.length ? (
-          <div className="overflow-x-auto rounded-2xl border border-white/10">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={tableHeadClass}>Medicine</TableHead>
-                  <TableHead className={tableHeadClass}>Supplier</TableHead>
-                  <TableHead className={cn(tableHeadClass, "text-right")}>Total</TableHead>
-                  <TableHead className={cn(tableHeadClass, "text-right")}>Paid</TableHead>
-                  <TableHead className={cn(tableHeadClass, "text-right")}>Owed</TableHead>
-                  <TableHead className={tableHeadClass}>Progress</TableHead>
-                  <TableHead className={tableHeadClass}>Since</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {creditItems.map((m) => {
-                  const total = totalCost(m);
-                  const pct = total > 0 ? Math.min(100, (paidAmount(m) / total) * 100) : 0;
-                  return (
-                    <TableRow key={m.id}>
-                      <TableCell className="font-semibold text-white">
-                        {m.name}
-                        {m.batch_number ? <span className="ml-2 text-xs text-white/50">{m.batch_number}</span> : null}
-                      </TableCell>
-                      <TableCell>{m.supplier_name ? <Chip seed={m.supplier_name}>{m.supplier_name}</Chip> : "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatCurrency(total)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-emerald-200">{formatCurrency(paidAmount(m))}</TableCell>
-                      <TableCell className="text-right font-bold tabular-nums text-rose-200">{formatCurrency(creditDue(m))}</TableCell>
-                      <TableCell className="min-w-32">
-                        <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                          <div className="h-full rounded-full bg-[linear-gradient(90deg,#34d399,#22d3ee)]" style={{ width: `${pct}%` }} />
-                        </div>
-                        <p className="mt-1 text-[0.65rem] text-white/55">{pct.toFixed(0)}% paid</p>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-white/60">
-                        {m.created_at ? format(parseISO(m.created_at), "PP") : "—"}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-2xl border border-white/10">
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow className="border-white/10 hover:bg-transparent">
+                    {CREDIT_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                        {label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedCredit.items.map((m, index) => {
+                    const total = totalCost(m);
+                    const pct = total > 0 ? Math.min(100, (paidAmount(m) / total) * 100) : 0;
+                    const open = () =>
+                      setDetail({
+                        m,
+                        priority: (pagedCredit.safePage - 1) * PAGE_SIZE + index + 1,
+                        age: m.created_at ? Math.max(0, differenceInCalendarDays(new Date(), parseISO(m.created_at))) : 0,
+                      });
+                    return (
+                      <TableRow key={m.id} className="border-white/8">
+                        <TableCell className="px-2.5 py-2.5">
+                          <MedicineCell m={m} onOpen={open} />
+                        </TableCell>
+                        <TableCell className="hidden px-2.5 py-2.5 md:table-cell">
+                          <p className="truncate font-semibold text-cyan-300" title={m.supplier_name}>
+                            {m.supplier_name || "No supplier"}
+                          </p>
+                        </TableCell>
+                        <TableCell className="px-2.5 py-2.5 text-right">
+                          <p className="truncate font-display font-bold tabular-nums text-rose-300">{formatCurrency(creditDue(m))}</p>
+                          <p className="truncate text-xs tabular-nums text-sky-200">of {formatCurrency(total)}</p>
+                        </TableCell>
+                        <TableCell className="hidden px-2.5 py-2.5 sm:table-cell">
+                          <div className="h-2 overflow-hidden rounded-full bg-[var(--base-deep)]">
+                            <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="mt-1 truncate text-xs font-semibold tabular-nums text-emerald-300" title={formatCurrency(paidAmount(m))}>
+                            {pct.toFixed(0)}% · {formatCurrency(paidAmount(m))}
+                          </p>
+                        </TableCell>
+                        <TableCell className="hidden px-2.5 py-2.5 xl:table-cell">
+                          <p className="truncate text-xs font-semibold text-white">
+                            {m.created_at ? format(parseISO(m.created_at), "PP") : "—"}
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <TablePagination
+              page={pagedCredit.safePage}
+              pageSize={PAGE_SIZE}
+              totalCount={pagedCredit.totalCount}
+              onPageChange={setCreditPage}
+              itemLabel="credit items"
+            />
           </div>
         ) : (
           <EmptyState icon={PackageCheck} tint="emerald" title="All paid up" description="Nothing is owed to suppliers right now." />
@@ -406,61 +504,117 @@ export function CreditManagementSection({
           subtitle="Edit a payment and totals follow; delete it to restore the credit"
         />
         {payments.length ? (
-          <div className="overflow-x-auto rounded-2xl border border-white/10">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={tableHeadClass}>Date</TableHead>
-                  <TableHead className={tableHeadClass}>Medicine</TableHead>
-                  <TableHead className={tableHeadClass}>Supplier</TableHead>
-                  <TableHead className={cn(tableHeadClass, "text-right")}>Amount paid</TableHead>
-                  <TableHead className={tableHeadClass}>Status now</TableHead>
-                  <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {payments.map((pay) => {
-                  const owed = toNumber(pay.credit_amount);
-                  return (
-                    <TableRow key={pay.id}>
-                      <TableCell className="whitespace-nowrap text-xs text-white/70">{format(parseISO(pay.created_at), "PP p")}</TableCell>
-                      <TableCell className="font-semibold text-white">
-                        {pay.medicine_name}
-                        {pay.batch_number ? <span className="ml-2 text-xs text-white/50">{pay.batch_number}</span> : null}
-                      </TableCell>
-                      <TableCell>{pay.supplier_name ? <Chip seed={pay.supplier_name}>{pay.supplier_name}</Chip> : "—"}</TableCell>
-                      <TableCell className="text-right font-bold tabular-nums text-emerald-200">{formatCurrency(toNumber(pay.amount))}</TableCell>
-                      <TableCell>
-                        {owed > 0.01 ? (
-                          <Chip className="border-rose-300/45 bg-rose-400/15 text-rose-100">Owes {formatCurrency(owed)}</Chip>
-                        ) : (
-                          <Chip className="border-emerald-300/45 bg-emerald-400/15 text-emerald-100">Fully paid</Chip>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-2">
-                          <Button type="button" size="icon-sm" variant="outline" onClick={() => openEdit(pay)} title="Edit payment" aria-label="Edit payment">
-                            <Pencil className="size-4" />
-                          </Button>
-                          <ConfirmDeleteButton
-                            iconOnly
-                            ariaLabel="Delete payment"
-                            title="Delete this payment?"
-                            description={`${formatCurrency(toNumber(pay.amount))} paid on ${pay.medicine_name} will be removed and the credit restored.`}
-                            onConfirm={() => removePayment(pay)}
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-2xl border border-white/10">
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow className="border-white/10 hover:bg-transparent">
+                    {PAYMENT_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                        {label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedPayments.items.map((pay) => {
+                    const owed = toNumber(pay.credit_amount);
+                    const status = owed > 0.01 ? `Owes ${formatCurrency(owed)}` : "Fully paid";
+                    const statusColor = owed > 0.01 ? "text-rose-300" : "text-emerald-300";
+                    return (
+                      <TableRow key={pay.id} className="border-white/8">
+                        <TableCell className="px-2.5 py-2.5">
+                          <RecordHover
+                            lead={paymentLead}
+                            title={pay.medicine_name}
+                            subtitle={pay.supplier_name || "No supplier"}
+                            tiles={[
+                              ["Paid", formatCurrency(toNumber(pay.amount)), "text-emerald-300"],
+                              ["Status now", status, statusColor],
+                              ["Date", format(parseISO(pay.created_at), "PP"), "text-white"],
+                              ["Recorded by", pay.recorded_by || "—", "text-cyan-300"],
+                            ]}
+                            onOpen={() => setPayDetail(pay)}
                           />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                          <p className="mt-1 truncate text-xs text-sky-200 sm:pl-[2.875rem]">
+                            {format(parseISO(pay.created_at), "PP p")}
+                          </p>
+                        </TableCell>
+                        <TableCell className="hidden px-2.5 py-2.5 md:table-cell">
+                          <p className="truncate font-semibold text-cyan-300" title={pay.supplier_name ?? undefined}>
+                            {pay.supplier_name || "No supplier"}
+                          </p>
+                        </TableCell>
+                        <TableCell className="px-2.5 py-2.5 text-right">
+                          <p className="truncate font-display font-bold tabular-nums text-emerald-300">
+                            {formatCurrency(toNumber(pay.amount))}
+                          </p>
+                          <p className={cn("truncate text-xs font-bold tabular-nums", statusColor)} title={status}>
+                            {status}
+                          </p>
+                        </TableCell>
+                        <TableCell className="px-1.5 py-2.5">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button type="button" size="icon-sm" variant="outline" onClick={() => openEdit(pay)} title="Edit payment" aria-label="Edit payment">
+                              <Pencil className="size-4" />
+                            </Button>
+                            <ConfirmDeleteButton
+                              iconOnly
+                              ariaLabel="Delete payment"
+                              title="Delete this payment?"
+                              description={`${formatCurrency(toNumber(pay.amount))} paid on ${pay.medicine_name} will be removed and the credit restored.`}
+                              onConfirm={() => removePayment(pay)}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <TablePagination
+              page={pagedPayments.safePage}
+              pageSize={PAGE_SIZE}
+              totalCount={pagedPayments.totalCount}
+              onPageChange={setPayPage}
+              itemLabel="payments"
+            />
           </div>
         ) : (
           <EmptyState icon={History} tint="violet" title="No payments yet" description="Payments you record above will be listed here." />
         )}
       </WorkspacePanel>
+
+      <MedicineSheet line={detail} onClose={() => setDetail(null)} />
+      <RecordSheet
+        record={payDetail}
+        onClose={() => setPayDetail(null)}
+        view={(pay) => {
+          const owed = toNumber(pay.credit_amount);
+          return {
+            lead: paymentLead,
+            title: pay.medicine_name,
+            subtitle: pay.supplier_name || "No supplier",
+            body: (
+              <>
+                <Headline label="Amount paid" value={formatCurrency(toNumber(pay.amount))} color="text-emerald-300" border="border-emerald-400/60" />
+                <DetailBlock
+                  title="Payment"
+                  icon={History}
+                  tone="bg-violet-600"
+                  rows={[
+                    ["Paid on", format(parseISO(pay.created_at), "PP p")],
+                    ["Recorded by", pay.recorded_by || "—", "text-cyan-300"],
+                    ["Batch", pay.batch_number || "—"],
+                    ["Still owed now", owed > 0.01 ? formatCurrency(owed) : "Fully paid", owed > 0.01 ? "text-rose-300" : "text-emerald-300"],
+                  ]}
+                />
+              </>
+            ),
+          };
+        }}
+      />
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && !savingEdit && setEditing(null)}>
         <DialogContent className="sm:max-w-md">

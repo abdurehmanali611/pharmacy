@@ -123,10 +123,10 @@ export function ReportRuleImpact({
 
   const segments = [
     { label: "Regular sales", value: stats.regular, bar: "bg-slate-300", dot: "bg-slate-300" },
-    { label: "Discounted", value: stats.discountOnly, bar: "bg-[linear-gradient(90deg,#d946ef,#f472b6)]", dot: "bg-fuchsia-400" },
+    { label: "Discounted", value: stats.discountOnly, bar: "bg-[linear-gradient(90deg,#0ea5e9,#67e8f9)]", dot: "bg-fuchsia-400" },
     { label: "Rule-approved", value: stats.ruleOnly, bar: "bg-[linear-gradient(90deg,#22d3ee,#38bdf8)]", dot: "bg-cyan-400" },
     { label: "Discounted + rule", value: stats.both, bar: "bg-[linear-gradient(90deg,#fbbf24,#fb923c)]", dot: "bg-amber-400" },
-    { label: "Manager attachments", value: stats.attachment, bar: "bg-[linear-gradient(90deg,#8b5cf6,#6366f1)]", dot: "bg-violet-400" },
+    { label: "Manager attachments", value: stats.attachment, bar: "bg-[linear-gradient(90deg,#10d9a0,#059669)]", dot: "bg-violet-400" },
   ];
 
   return (
@@ -146,12 +146,12 @@ export function ReportRuleImpact({
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <div className="workspace-inner-surface tint-violet p-4">
+        <div className="workspace-inner-surface solid-tile tint-violet p-4">
           <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">Overall sales</p>
           <p className="mt-2 font-display text-2xl font-bold text-white">{formatCurrency(stats.total)}</p>
           <p className="mt-1 text-sm text-white/70">{trimNumber(stats.units)} units · {purchases.length} sale line{purchases.length === 1 ? "" : "s"}</p>
         </div>
-        <div className="workspace-inner-surface tint-fuchsia p-4">
+        <div className="workspace-inner-surface solid-tile tint-fuchsia p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">Discounted sales</p>
             <Chip className="border-fuchsia-300/45 bg-fuchsia-400/15 text-fuchsia-100">{pct(stats.discountedRevenue, stats.total)}% of sales</Chip>
@@ -162,7 +162,7 @@ export function ReportRuleImpact({
           </p>
           <p className="mt-1 text-sm font-bold text-fuchsia-100">{formatCurrency(stats.discountValue)} given away</p>
         </div>
-        <div className="workspace-inner-surface tint-violet p-4">
+        <div className="workspace-inner-surface solid-tile tint-violet p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">Attachment sales</p>
             <Chip className="border-violet-300/45 bg-violet-400/15 text-violet-100">{pct(stats.attachment, stats.total)}% of sales</Chip>
@@ -173,7 +173,7 @@ export function ReportRuleImpact({
           </p>
           <p className="mt-1 text-sm font-bold text-violet-100">Items you added to held sales</p>
         </div>
-        <div className="workspace-inner-surface tint-cyan p-4">
+        <div className="workspace-inner-surface solid-tile tint-cyan p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="tint-text text-[0.65rem] font-bold uppercase tracking-[0.14em]">Rule-approved sales</p>
             <Chip className="border-cyan-300/45 bg-cyan-400/15 text-cyan-100">{pct(stats.ruleRevenue, stats.total)}% of sales</Chip>
@@ -210,7 +210,7 @@ export function ReportRuleImpact({
               <span className={cn("size-2.5 shrink-0 rounded-full", seg.dot)} />
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-white/75">{seg.label}</p>
-                <p className="text-sm font-bold tabular-nums text-white">
+                <p className="text-sm font-bold tabular-nums text-emerald-300">
                   {formatCurrency(seg.value)} <span className="text-xs font-semibold text-white/50">· {pct(seg.value, stats.total)}%</span>
                 </p>
               </div>
@@ -288,16 +288,16 @@ export function ReportRuleImpact({
                   return (
                     <TableRow key={p.id} className="border-white/8">
                       <TableCell className="whitespace-nowrap text-white/75">{format(new Date(p.created_at), "PP p")}</TableCell>
-                      <TableCell className="font-bold text-white">{p.medicine_name}</TableCell>
+                      <TableCell className="font-bold !text-white">{p.medicine_name}</TableCell>
                       <TableCell className="text-white/80">{p.customer_name || "—"}</TableCell>
                       <TableCell>
                         {trigger ? <Chip className={trigger.tone}>{trigger.label}</Chip> : <span className="text-white/45">—</span>}
                       </TableCell>
-                      <TableCell className="tabular-nums text-white/85">{p.quantity}{p.sale_unit === "loose" && p.unit_name ? <span className="ml-1 text-xs text-fuchsia-200/80">{p.unit_name}</span> : null}</TableCell>
+                      <TableCell className="font-bold tabular-nums !text-cyan-300">{p.quantity}{p.sale_unit === "loose" && p.unit_name ? <span className="ml-1 text-xs text-fuchsia-200/80">{p.unit_name}</span> : null}</TableCell>
                       <TableCell className="tabular-nums text-white/60 line-through decoration-white/30">
                         {p.list_price != null ? formatCurrency(toNumber(p.list_price)) : "—"}
                       </TableCell>
-                      <TableCell className="tabular-nums text-white/90">{formatCurrency(toNumber(p.price))}</TableCell>
+                      <TableCell className="tabular-nums !text-sky-200">{formatCurrency(toNumber(p.price))}</TableCell>
                       <TableCell>
                         {isDiscounted(p) ? (
                           <Chip className="border-fuchsia-300/45 bg-fuchsia-400/15 text-fuchsia-100">
@@ -308,7 +308,7 @@ export function ReportRuleImpact({
                           <span className="text-white/45">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="font-bold tabular-nums text-white">{formatCurrency(toNumber(p.total_price))}</TableCell>
+                      <TableCell className="font-bold tabular-nums !text-emerald-300">{formatCurrency(toNumber(p.total_price))}</TableCell>
                     </TableRow>
                   );
                 })}

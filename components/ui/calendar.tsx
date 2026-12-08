@@ -40,7 +40,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar isolate select-none rounded-[0.7rem] border border-white/12 bg-[#0c1422] p-3.5 text-white shadow-xl [--cell-size:2.25rem]",
+        "group/calendar isolate select-none rounded-[0.7rem] border border-white/12 bg-[var(--base-panel)] p-3.5 text-white shadow-xl [--cell-size:2.25rem]",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
@@ -86,7 +86,7 @@ function Calendar({
           defaultClassNames.dropdown_root,
         ),
         dropdown: cn(
-          "absolute inset-0 z-10 cursor-pointer bg-transparent opacity-0 text-foreground [&>option]:bg-[#0c1422] [&>option]:text-white",
+          "absolute inset-0 z-10 cursor-pointer bg-transparent opacity-0 text-foreground [&>option]:bg-[var(--base-panel)] [&>option]:text-white",
           defaultClassNames.dropdown,
         ),
         caption_label: cn(

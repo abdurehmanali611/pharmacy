@@ -6,11 +6,11 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  violet: { box: "border-violet-300/30 bg-violet-400/10", icon: "text-violet-200" },
-  emerald: { box: "border-emerald-300/30 bg-emerald-400/10", icon: "text-emerald-200" },
-  amber: { box: "border-amber-300/30 bg-amber-400/10", icon: "text-amber-200" },
-  sky: { box: "border-sky-300/30 bg-sky-400/10", icon: "text-sky-200" },
-  rose: { box: "border-rose-300/30 bg-rose-400/10", icon: "text-rose-200" },
+  violet: { box: "tint-teal", icon: "text-white" },
+  emerald: { box: "tint-emerald", icon: "text-white" },
+  amber: { box: "tint-amber", icon: "text-white" },
+  sky: { box: "tint-sky", icon: "text-white" },
+  rose: { box: "tint-rose", icon: "text-white" },
 } as const;
 
 /** Compact figure tile used across the pharmacist screens. */
@@ -28,13 +28,13 @@ export function StatTile({
   tone?: keyof typeof TONES;
 }) {
   return (
-    <div className={cn("rounded-2xl border px-4 py-3.5", TONES[tone].box)}>
-      <p className="flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-white/60">
+    <div className={cn("stat-tile rounded-2xl border px-4 py-3.5", TONES[tone].box)}>
+      <p className="flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-white/90">
         <Icon className={cn("size-3.5", TONES[tone].icon)} />
         {label}
       </p>
       <p className="mt-1.5 font-display text-2xl font-bold tabular-nums text-white">{value}</p>
-      {hint ? <p className="mt-0.5 text-xs text-white/50">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs text-white/85">{hint}</p> : null}
     </div>
   );
 }

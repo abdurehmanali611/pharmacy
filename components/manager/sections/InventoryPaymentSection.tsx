@@ -1,30 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import {
   BadgeCheck,
   Banknote,
-  ChevronRight,
-  CreditCard,
-  ExternalLink,
+  CalendarClock,
   HandCoins,
   Layers,
   PackageCheck,
   PackageX,
-  Pill,
   ShoppingCart,
+  Truck,
   Wallet,
 } from "lucide-react";
 
-import { Chip, EmptyState, InitialsAvatar, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
+import { Chip, EmptyState, InitialsAvatar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import { ExportMenu } from "@/components/manager/ExportMenu";
+import { filterDot, InventoryFilters } from "@/components/manager/InventoryFilters";
+import { categoryName, DetailBlock } from "@/components/manager/report/CreditMedicine";
+import { RecordHover, RecordSheet } from "@/components/manager/report/RecordDetail";
 import { paginateItems, TablePagination } from "@/components/manager/TablePagination";
 import { WorkspacePanel } from "@/components/manager/workspace";
-import { Button } from "@/components/ui/button";
-import { Combobox } from "@/components/ui/combobox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { MedicineData, PurchaseData, StockLossData, SupplierData } from "@/lib/actions";
 import { formatCurrency } from "@/lib/format";
@@ -46,7 +43,15 @@ import { isCritical, trimNumber } from "@/lib/packSelling";
 
 export type InventoryMode = "all" | "credit" | "paid";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
+
+// The supplier drops out on narrower screens; the detail sheet keeps it.
+const INVENTORY_COLUMNS = [
+  ["Medicine", "w-[38%] max-lg:w-[42%]"],
+  ["Supplier", "hidden lg:table-cell w-[18%]"],
+  ["Quantity", ""],
+  ["Payment", "text-right"],
+] as const;
 
 const MODE_COPY: Record<InventoryMode, { title: string; subtitle: string; tint: "violet" | "pink" | "emerald"; icon: typeof Wallet }> = {
   all: {
@@ -77,309 +82,182 @@ type Row = MovementRow & {
   days: number | null;
 };
 
+const STOCK_OPTIONS = [
+  ["all", "All stock", "bg-violet-400"],
+  ["in_stock", "In stock", "bg-emerald-400"],
+  ["sold_out", "Sold out", "bg-rose-400"],
+  ["sold", "Has sales", "bg-cyan-400"],
+  ["unsold", "Never sold", "bg-amber-400"],
+] as const;
+
+const EXPIRY_OPTIONS = [
+  ["all", "Any expiry", "bg-violet-400"],
+  ["expired", "Expired", "bg-rose-500"],
+  ["expiring", "Expiring (≤ 3 mo)", "bg-amber-400"],
+  ["lime", "3–5 months", "bg-lime-400"],
+  ["green", "5+ months", "bg-emerald-400"],
+] as const;
+
+const PAYMENT_OPTIONS = [
+  ["all", "Any payment", "bg-violet-400"],
+  ["credit", "On credit", "bg-rose-400"],
+  ["paid", "Fully paid", "bg-emerald-400"],
+] as const;
+
+function matchesStock(r: Row, filter: string) {
+  if (filter === "in_stock") return r.inStock > 0;
+  if (filter === "sold_out") return r.inStock <= 0;
+  if (filter === "sold") return r.sold > 0;
+  if (filter === "unsold") return r.sold <= 0;
+  return true;
+}
+
+function matchesExpiry(r: Row, filter: string) {
+  if (filter === "all") return true;
+  const tone = expiryTone(r.days);
+  return filter === "expiring" ? tone === "red" || tone === "yellow" : tone === filter;
+}
+
 /** Sold / lost / in-stock split of everything that was received. */
 function QuantityBar({ row, className }: { row: Pick<Row, "received" | "sold" | "lost" | "inStock">; className?: string }) {
   const base = Math.max(row.received, row.sold + row.lost + row.inStock, 1);
   const pct = (n: number) => `${Math.min(100, (n / base) * 100)}%`;
   return (
     <div className={cn("flex h-2 overflow-hidden rounded-full bg-white/10", className)} title={`${row.sold} sold · ${row.lost} lost · ${row.inStock} in stock`}>
-      <div className="h-full bg-[linear-gradient(90deg,#a855f7,#f472b6)]" style={{ width: pct(row.sold) }} />
+      <div className="h-full bg-[linear-gradient(90deg,#10b981,#38bdf8)]" style={{ width: pct(row.sold) }} />
       <div className="h-full bg-amber-400" style={{ width: pct(row.lost) }} />
       <div className="h-full bg-[linear-gradient(90deg,#34d399,#22d3ee)]" style={{ width: pct(row.inStock) }} />
     </div>
   );
 }
 
-function PaymentChip({ row }: { row: Row }) {
-  return row.bucket === "credit" ? (
-    <div className="space-y-1">
-      <Chip className="border-rose-300/45 bg-rose-400/15 text-rose-200">
-        <Wallet className="size-3" />
-        On credit
-      </Chip>
-      <p className="text-xs font-semibold tabular-nums text-rose-200">{formatCurrency(row.due)} due</p>
-    </div>
-  ) : (
-    <Chip className="border-emerald-300/45 bg-emerald-400/15 text-emerald-200">
-      <BadgeCheck className="size-3" />
-      Fully paid
-    </Chip>
-  );
-}
-
-function LineDetail({
-  row,
-  purchases,
-  losses,
-  supplier,
-  children,
-}: {
-  row: Row;
-  purchases: PurchaseData[];
-  losses: StockLossData[];
-  supplier?: SupplierData;
-  children: React.ReactNode;
-}) {
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (openTimer.current) clearTimeout(openTimer.current);
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-
-  const clearTimers = () => {
-    if (openTimer.current) clearTimeout(openTimer.current);
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-  };
-  const scheduleOpen = () => {
-    if (sheetOpen) return;
-    clearTimers();
-    openTimer.current = setTimeout(() => setPreviewOpen(true), 200);
-  };
-  const scheduleClose = () => {
-    clearTimers();
-    closeTimer.current = setTimeout(() => setPreviewOpen(false), 180);
-  };
-  const openSheet = () => {
-    clearTimers();
-    setPreviewOpen(false);
-    setSheetOpen(true);
-  };
-
+/** Everything about one stock line, shown in the side sheet. */
+function lineSheet(row: Row, purchases: PurchaseData[], losses: StockLossData[], supplier?: SupplierData) {
   const m = row.medicine;
-  const tone = expiryTone(row.days);
   const myPurchases = purchases.filter((p) => String(p.medicine_id) === String(m.id));
   const myLosses = losses.filter((l) => String(l.medicine_id) === String(m.id));
   const revenue = myPurchases.reduce((s, p) => s + toNumber(p.total_price), 0);
   const profit = myPurchases.reduce((s, p) => s + toNumber(p.profit), 0);
-  const margin = toNumber(m.price) - toNumber(m.cost);
+  const owed = row.bucket === "credit";
+  const share = row.total ? Math.min(100, Math.round((row.paid / row.total) * 100)) : 0;
+  const chip = "rounded-full bg-[var(--base-deep)] px-2.5 py-1 text-xs font-bold";
 
-  return (
-    <>
-      <Popover open={previewOpen && !sheetOpen} onOpenChange={(next) => !next && setPreviewOpen(false)}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="group/trigger -mx-2 flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-transparent px-2 py-1.5 text-left transition hover:border-fuchsia-300/50 hover:bg-fuchsia-400/12"
-            onMouseEnter={scheduleOpen}
-            onMouseLeave={scheduleClose}
-            onFocus={scheduleOpen}
-            onBlur={scheduleClose}
-            onClick={(e) => {
-              e.stopPropagation();
-              openSheet();
-            }}
-          >
-            {children}
-            <ChevronRight className="ml-auto size-4 shrink-0 text-fuchsia-200 opacity-0 transition group-hover/trigger:translate-x-0.5 group-hover/trigger:opacity-100" />
-          </button>
-        </PopoverTrigger>
+  return {
+    lead: <InitialsAvatar name={m.name} className="size-14 text-lg" />,
+    title: m.name,
+    subtitle: m.supplier_name || "No supplier",
+    chips: (
+      <>
+        <span className={cn(chip, owed ? "text-rose-300" : "text-emerald-300")}>{owed ? "On credit" : "Fully paid"}</span>
+        <span className={cn(chip, "text-emerald-300")}>{categoryName(m.category)}</span>
+        <span className={cn(chip, "text-sky-200")}>Batch {m.batch_number || "—"}</span>
+        {m.expiry_date ? <Chip className={EXPIRY_TONE_CLASSES[expiryTone(row.days)]}>{expiryLabel(row.days)}</Chip> : null}
+      </>
+    ),
+    body: (
+      <>
+        <section className={cn("space-y-3 rounded-2xl border bg-[var(--base-main)] p-4", owed ? "border-rose-400/60" : "border-emerald-400/60")}>
+          <div>
+            <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-amber-300">{owed ? "Still owed" : "Paid in full"}</p>
+            <p className={cn("font-display text-3xl font-extrabold tabular-nums", owed ? "text-rose-300" : "text-emerald-300")}>
+              {formatCurrency(owed ? row.due : row.total)}
+            </p>
+            <p className="text-xs font-semibold text-sky-200">
+              Paid {formatCurrency(row.paid)} of {formatCurrency(row.total)} · {share}%
+            </p>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--base-deep)]">
+            <div className="h-full rounded-full bg-emerald-400" style={{ width: `${share}%` }} />
+          </div>
+        </section>
 
-        <PopoverContent
-          align="start"
-          side="bottom"
-          sideOffset={8}
-          className="w-[min(22rem,calc(100vw-2rem))] p-5 text-white"
-          onMouseEnter={scheduleOpen}
-          onMouseLeave={scheduleClose}
-          onOpenAutoFocus={(e) => e.preventDefault()}
+        <DetailBlock
+          title="Quantity movement"
+          icon={PackageCheck}
+          tone="bg-violet-600"
+          rows={[
+            ["Received", trimNumber(row.received)],
+            ["Sold", trimNumber(row.sold), "text-cyan-300"],
+            ["Damaged / wasted", trimNumber(row.lost), "text-amber-300"],
+            ["In stock", trimNumber(row.inStock), row.inStock <= 0 ? "text-rose-300" : "text-emerald-300"],
+          ]}
         >
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">{m.name}</p>
-                <p className="mt-0.5 text-xs text-white/60">Batch {m.batch_number || "—"} · {m.supplier_name || "No supplier"}</p>
-              </div>
-              <PaymentChip row={row} />
-            </div>
-            <QuantityBar row={row} />
-            <div className="grid grid-cols-4 gap-2 text-center">
-              {[
-                ["Received", row.received, "text-white"],
-                ["Sold", row.sold, "text-fuchsia-200"],
-                ["Lost", row.lost, "text-amber-200"],
-                ["In stock", row.inStock, "text-emerald-200"],
-              ].map(([label, value, cls]) => (
-                <div key={label as string} className="rounded-lg border border-white/10 bg-white/5 px-1 py-1.5">
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">{label}</p>
-                  <p className={cn("text-sm font-bold tabular-nums", cls as string)}>{value as number}</p>
-                </div>
+          <div className="border-t border-[var(--base-divider)] p-4">
+            <QuantityBar row={row} className="h-3" />
+          </div>
+        </DetailBlock>
+
+        <DetailBlock
+          title="Pricing"
+          icon={Banknote}
+          tone="bg-emerald-600"
+          rows={[
+            ["Sale price", formatCurrency(toNumber(m.price)), "text-emerald-300"],
+            ["Cost price", formatCurrency(toNumber(m.cost)), "text-sky-200"],
+            ["Margin per unit", formatCurrency(toNumber(m.price) - toNumber(m.cost)), "text-lime-300"],
+            ["Revenue so far", formatCurrency(revenue), "text-emerald-300"],
+            ["Profit so far", formatCurrency(profit), "text-lime-300"],
+          ]}
+        />
+
+        <DetailBlock
+          title="Supplier and dates"
+          icon={Truck}
+          tone="bg-cyan-600"
+          rows={[
+            ["Supplier", m.supplier_name || "—"],
+            ["Phone", supplier?.supplier_phone || m.supplier_phone || "—"],
+            ["Email", supplier?.supplier_email || m.supplier_email || "—"],
+            ["Added on", m.created_at ? format(parseISO(m.created_at), "PP") : "—"],
+            ["Expiry date", m.expiry_date ? format(parseISO(m.expiry_date), "PP") : "—", "text-amber-300"],
+          ]}
+        />
+
+        <DetailBlock title={`Sales history (${myPurchases.length})`} icon={ShoppingCart} tone="bg-sky-600">
+          {myPurchases.length ? (
+            <ul className="max-h-56 divide-y divide-[var(--base-divider)] overflow-y-auto px-4">
+              {myPurchases.slice(0, 20).map((p) => (
+                <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">{format(new Date(p.created_at), "PP p")}</p>
+                    <p className="text-xs tabular-nums text-cyan-300">
+                      {p.quantity}
+                      {p.sale_unit === "loose" && p.unit_name ? ` ${p.unit_name}` : ""} × {formatCurrency(toNumber(p.price))}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-300">{formatCurrency(toNumber(p.total_price))}</p>
+                </li>
               ))}
-            </div>
-            <div className="flex items-center justify-between text-xs text-white/70">
-              <span>Paid {formatCurrency(row.paid)} of {formatCurrency(row.total)}</span>
-              {m.expiry_date ? <Chip className={EXPIRY_TONE_CLASSES[tone]}>{expiryLabel(row.days)}</Chip> : null}
-            </div>
-            <Button type="button" size="sm" variant="secondary" className="w-full gap-1.5" onClick={openSheet}>
-              <ExternalLink className="h-3.5 w-3.5" />
-              Open full detail
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+            </ul>
+          ) : (
+            <p className="p-4 text-sm text-sky-200">Nothing sold from this line yet.</p>
+          )}
+        </DetailBlock>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-[min(100%,36rem)] flex-col gap-0 border-l border-violet-300/30 bg-[#0b0929] p-0 text-white shadow-2xl sm:max-w-2xl"
-        >
-          <SheetHeader className="shrink-0 space-y-1.5 border-b border-white/10 px-6 py-5 pr-14 text-left">
-            <div className="flex items-center gap-3">
-              <InitialsAvatar name={m.name} />
-              <div className="min-w-0">
-                <SheetTitle className="truncate font-display text-lg font-bold text-white">{m.name}</SheetTitle>
-                <SheetDescription className="text-xs text-white/60">
-                  Batch {m.batch_number || "—"} · {m.category || "General"} · added{" "}
-                  {m.created_at ? format(parseISO(m.created_at), "PP") : "—"}
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
-
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-            {/* payment */}
-            <div className="rounded-2xl border border-rose-300/25 bg-rose-400/6 p-4">
-              <div className="flex items-center justify-between">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-rose-200">
-                  <CreditCard className="size-4" /> Payment
-                </p>
-                <PaymentChip row={row} />
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                {[
-                  ["Total cost", formatCurrency(row.total), "text-white"],
-                  ["Paid", formatCurrency(row.paid), "text-emerald-200"],
-                  ["Due", formatCurrency(row.due), row.due > 0 ? "text-rose-200" : "text-white/60"],
-                ].map(([label, value, cls]) => (
-                  <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-2 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{label}</p>
-                    <p className={cn("mt-0.5 text-sm font-bold tabular-nums", cls)}>{value}</p>
+        <DetailBlock title={`Damaged / recalled (${myLosses.length})`} icon={PackageX} tone="bg-amber-600">
+          {myLosses.length ? (
+            <ul className="divide-y divide-[var(--base-divider)] px-4">
+              {myLosses.map((l) => (
+                <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">
+                      {l.kind === "recall" ? "Recall" : "Damaged"} · {format(new Date(l.created_at), "PP")}
+                    </p>
+                    <p className="break-words text-xs text-sky-200">{l.note || "No note"}</p>
                   </div>
-                ))}
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-[linear-gradient(90deg,#34d399,#22d3ee)]"
-                  style={{ width: `${row.total ? Math.min(100, (row.paid / row.total) * 100) : 0}%` }}
-                />
-              </div>
-              <p className="mt-2 text-xs text-white/55">
-                {row.received} units received × {formatCurrency(toNumber(m.cost))} cost
-              </p>
-            </div>
-
-            {/* quantity movement */}
-            <div className="rounded-2xl border border-violet-300/25 bg-violet-400/6 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-violet-200">
-                <PackageCheck className="size-4" /> Quantity movement
-              </p>
-              <QuantityBar row={row} className="mt-3 h-3" />
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                {[
-                  ["Received", row.received, "text-white"],
-                  ["Sold", row.sold, "text-fuchsia-200"],
-                  ["Lost", row.lost, "text-amber-200"],
-                  ["In stock", row.inStock, "text-emerald-200"],
-                ].map(([label, value, cls]) => (
-                  <div key={label as string} className="rounded-xl border border-white/10 bg-white/5 px-2 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{label}</p>
-                    <p className={cn("mt-0.5 text-base font-bold tabular-nums", cls as string)}>{value as number}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/60">
-                <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-fuchsia-400" /> Sold</span>
-                <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-400" /> Damaged / wasted</span>
-                <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400" /> In stock</span>
-              </div>
-            </div>
-
-            {/* pricing + expiry */}
-            <div className="grid gap-3">
-              <div className="rounded-2xl border border-cyan-300/25 bg-cyan-400/6 p-4">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-cyan-200">
-                  <Banknote className="size-4" /> Pricing
-                </p>
-                <dl className="mt-2 space-y-1 text-sm">
-                  <div className="flex justify-between"><dt className="text-white/60">Sale price</dt><dd className="font-bold tabular-nums">{formatCurrency(toNumber(m.price))}</dd></div>
-                  <div className="flex justify-between"><dt className="text-white/60">Cost</dt><dd className="tabular-nums">{formatCurrency(toNumber(m.cost))}</dd></div>
-                  <div className="flex justify-between"><dt className="text-white/60">Margin / unit</dt><dd className="font-bold tabular-nums text-emerald-200">{formatCurrency(margin)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-white/60">Revenue so far</dt><dd className="tabular-nums">{formatCurrency(revenue)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-white/60">Profit so far</dt><dd className="tabular-nums">{formatCurrency(profit)}</dd></div>
-                </dl>
-              </div>
-              <div className="rounded-2xl border border-amber-300/25 bg-amber-400/6 p-4">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-amber-200">
-                  <Pill className="size-4" /> Supplier & expiry
-                </p>
-                <div className="mt-2 space-y-1 text-sm">
-                  <p className="font-bold">{m.supplier_name || "No supplier"}</p>
-                  <p className="text-xs text-white/60">{supplier?.supplier_phone || m.supplier_phone || "No phone"}</p>
-                  <p className="text-xs text-white/60">{supplier?.supplier_email || m.supplier_email || "No email"}</p>
-                  <div className="pt-1">
-                    {m.expiry_date ? (
-                      <Chip className={EXPIRY_TONE_CLASSES[tone]}>
-                        {format(parseISO(m.expiry_date), "PP")} · {expiryLabel(row.days)}
-                      </Chip>
-                    ) : (
-                      <span className="text-xs text-white/50">No expiry date</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* sales history */}
-            <div className="rounded-2xl border border-fuchsia-300/25 bg-fuchsia-400/6 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-200">
-                <ShoppingCart className="size-4" /> Sales history ({myPurchases.length})
-              </p>
-              {myPurchases.length ? (
-                <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto pr-1">
-                  {myPurchases.slice(0, 20).map((p) => (
-                    <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs">
-                      <span className="text-white/70">{format(new Date(p.created_at), "PP p")}</span>
-                      <span className="tabular-nums text-white/85">{p.quantity}{p.sale_unit === "loose" && p.unit_name ? ` ${p.unit_name}` : ""} × {formatCurrency(toNumber(p.price))}</span>
-                      <span className="font-bold tabular-nums text-fuchsia-100">{formatCurrency(toNumber(p.total_price))}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-xs text-white/55">Nothing sold from this line yet.</p>
-              )}
-            </div>
-
-            {/* losses */}
-            <div className="rounded-2xl border border-amber-300/25 bg-amber-400/6 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-amber-200">
-                <PackageX className="size-4" /> Damaged / recalled ({myLosses.length})
-              </p>
-              {myLosses.length ? (
-                <div className="mt-2 space-y-1.5">
-                  {myLosses.map((l) => (
-                    <div key={l.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs">
-                      <span className="text-white/70">{format(new Date(l.created_at), "PP")}</span>
-                      <span className={cn("shrink-0 font-bold", l.kind === "recall" ? "text-sky-200" : "text-amber-200")}>{l.kind === "recall" ? "Recall" : "Damaged"}</span>
-                      <span className="min-w-0 flex-1 truncate text-white/60">{l.note || "No note"}</span>
-                      <span className="font-bold tabular-nums text-amber-100">{l.quantity} units · {formatCurrency(toNumber(l.value))}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-xs text-white/55">No write-offs for this line.</p>
-              )}
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
-  );
+                  <p className="shrink-0 text-right text-sm font-bold tabular-nums text-amber-300">
+                    {l.quantity} units · {formatCurrency(toNumber(l.value))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="p-4 text-sm text-sky-200">No write-offs for this line.</p>
+          )}
+        </DetailBlock>
+      </>
+    ),
+  };
 }
 
 export function InventoryPaymentSection({
@@ -402,6 +280,7 @@ export function InventoryPaymentSection({
   const [stockFilter, setStockFilter] = useState("all");
   const [expiryFilter, setExpiryFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
+  const [detail, setDetail] = useState<Row | null>(null);
 
   const rows = useMemo<Row[]>(
     () =>
@@ -431,15 +310,9 @@ export function InventoryPaymentSection({
     return baseRows.filter((r) => {
       const m = r.medicine;
       if (supplierFilter !== "all" && m.supplier_name !== supplierFilter) return false;
-      if (stockFilter === "in_stock" && r.inStock <= 0) return false;
-      if (stockFilter === "sold_out" && r.inStock > 0) return false;
-      if (stockFilter === "sold" && r.sold <= 0) return false;
-      if (stockFilter === "unsold" && r.sold > 0) return false;
+      if (!matchesStock(r, stockFilter)) return false;
       if (mode === "all" && paymentFilter !== "all" && r.bucket !== paymentFilter) return false;
-      if (expiryFilter !== "all") {
-        const tone = expiryTone(r.days);
-        if (expiryFilter === "expiring" ? !(tone === "red" || tone === "yellow") : tone !== expiryFilter) return false;
-      }
+      if (!matchesExpiry(r, expiryFilter)) return false;
       if (!q) return true;
       return [m.name, m.batch_number, m.supplier_name, m.category].filter(Boolean).some((f) => String(f).toLowerCase().includes(q));
     });
@@ -465,11 +338,24 @@ export function InventoryPaymentSection({
 
   const supplierOptions = useMemo(
     () => [
-      { value: "all", label: "All suppliers" },
-      ...[...new Set(medicines.map((m) => m.supplier_name).filter(Boolean))].sort().map((name) => ({ value: name, label: name })),
+      { value: "all", label: "All suppliers", icon: filterDot("bg-violet-400"), count: baseRows.length },
+      ...[...new Set(medicines.map((m) => m.supplier_name).filter(Boolean))].sort().map((name) => ({
+        value: name,
+        label: name,
+        icon: filterDot("bg-cyan-400"),
+        count: baseRows.filter((r) => r.medicine.supplier_name === name).length,
+      })),
     ],
-    [medicines],
+    [baseRows, medicines],
   );
+  // Each option shows how many lines of this view fall under it.
+  const toOptions = (list: readonly (readonly [string, string, string])[], matches: (r: Row, value: string) => boolean) =>
+    list.map(([value, label, dot]) => ({
+      value,
+      label,
+      icon: filterDot(dot),
+      count: baseRows.filter((r) => matches(r, value)).length,
+    }));
   const reset = <T,>(set: (v: T) => void) => (value: T) => {
     set(value);
     setPage(1);
@@ -563,123 +449,133 @@ export function InventoryPaymentSection({
             />
           }
         />
-        <ListToolbar
+        <InventoryFilters
           search={search}
           onSearchChange={reset(setSearch)}
           searchPlaceholder="Search medicine, batch, supplier or category…"
-          filterValue={supplierFilter}
-          onFilterChange={reset(setSupplierFilter)}
-          filterOptions={supplierOptions}
-          filterPlaceholder="Supplier…"
-          extra={
-            <>
-              <div className="w-full sm:w-48">
-                <Combobox
-                  value={stockFilter}
-                  onChange={reset(setStockFilter)}
-                  options={[
-                    { value: "all", label: "All stock" },
-                    { value: "in_stock", label: "In stock" },
-                    { value: "sold_out", label: "Sold out" },
-                    { value: "sold", label: "Has sales" },
-                    { value: "unsold", label: "Never sold" },
-                  ]}
-                  placeholder="Stock…"
-                />
-              </div>
-              <div className="w-full sm:w-48">
-                <Combobox
-                  value={expiryFilter}
-                  onChange={reset(setExpiryFilter)}
-                  options={[
-                    { value: "all", label: "Any expiry" },
-                    { value: "expired", label: "Expired" },
-                    { value: "expiring", label: "Expiring (≤ 3 mo)" },
-                    { value: "lime", label: "3–5 months" },
-                    { value: "green", label: "5+ months" },
-                  ]}
-                  placeholder="Expiry…"
-                />
-              </div>
-              {mode === "all" ? (
-                <div className="w-full sm:w-44">
-                  <Combobox
-                    value={paymentFilter}
-                    onChange={reset(setPaymentFilter)}
-                    options={[
-                      { value: "all", label: "Any payment" },
-                      { value: "credit", label: "On credit" },
-                      { value: "paid", label: "Fully paid" },
-                    ]}
-                    placeholder="Payment…"
-                  />
-                </div>
-              ) : null}
-            </>
-          }
+          shown={filtered.length}
+          total={baseRows.length}
+          onReset={() => {
+            setSearch("");
+            setSupplierFilter("all");
+            setStockFilter("all");
+            setExpiryFilter("all");
+            setPaymentFilter("all");
+            setPage(1);
+          }}
+          fields={[
+            {
+              label: "Supplier",
+              icon: Truck,
+              tone: { text: "text-cyan-300", chip: "bg-cyan-300" },
+              value: supplierFilter,
+              onChange: reset(setSupplierFilter),
+              options: supplierOptions,
+              searchPlaceholder: "Search suppliers…",
+            },
+            {
+              label: "Stock",
+              icon: PackageCheck,
+              tone: { text: "text-emerald-300", chip: "bg-emerald-300" },
+              value: stockFilter,
+              onChange: reset(setStockFilter),
+              options: toOptions(STOCK_OPTIONS, matchesStock),
+              searchPlaceholder: "Search stock states…",
+            },
+            {
+              label: "Expiry",
+              icon: CalendarClock,
+              tone: { text: "text-amber-300", chip: "bg-amber-300" },
+              value: expiryFilter,
+              onChange: reset(setExpiryFilter),
+              options: toOptions(EXPIRY_OPTIONS, matchesExpiry),
+              searchPlaceholder: "Search expiry ranges…",
+            },
+            ...(mode === "all"
+              ? [
+                  {
+                    label: "Payment",
+                    icon: Wallet,
+                    tone: { text: "text-pink-300", chip: "bg-pink-300" },
+                    value: paymentFilter,
+                    onChange: reset(setPaymentFilter),
+                    options: toOptions(PAYMENT_OPTIONS, (r, value) => value === "all" || r.bucket === value),
+                    searchPlaceholder: "Search payment states…",
+                  },
+                ]
+              : []),
+          ]}
         />
 
         {pageRows.length ? (
-          <div className="overflow-x-auto rounded-2xl border border-violet-300/25">
-            <Table>
+          <div className="overflow-hidden rounded-2xl border border-[var(--base-border)]">
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="border-white/10 hover:bg-transparent">
-                  {[mode === "credit" ? "Priority" : "#", "Medicine", "Supplier", "Received", "Sold", "In stock", "Paid / total", "Payment"].map((h, i) => (
-                    <TableHead key={`${h}-${i}`} className={tableHeadClass}>{h}</TableHead>
+                  {INVENTORY_COLUMNS.map(([label, width]) => (
+                    <TableHead key={label} className={cn(tableHeadClass, "truncate px-2.5 tracking-wider", width)}>
+                      {label}
+                    </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pageRows.map((row, i) => {
                   const m = row.medicine;
-                  const tone = expiryTone(row.days);
                   const rank = (safePage - 1) * PAGE_SIZE + i;
+                  const owed = row.bucket === "credit";
+                  const stockColor = row.inStock <= 0 ? "text-rose-300" : isCritical(m) ? "text-amber-300" : "text-emerald-300";
                   return (
                     <TableRow key={m.id} className="border-white/8">
-                      <TableCell>
-                        {mode === "credit" && rank === 0 ? (
-                          <Chip className="border-rose-300/60 bg-rose-400/25 text-rose-50">Pay first</Chip>
-                        ) : (
-                          <span className="text-sm tabular-nums text-white/60">{rank + 1}</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <LineDetail
-                          row={row}
-                          purchases={purchases}
-                          losses={stockLosses}
-                          supplier={suppliers.find((s) => s.supplier_name === m.supplier_name)}
-                        >
-                          <InitialsAvatar name={m.name} />
-                          <div className="min-w-0">
-                            <p className="truncate font-bold text-white">{m.name}</p>
-                            <p className="flex items-center gap-1.5 text-xs text-white/55">
-                              Batch {m.batch_number || "—"}
-                              {m.expiry_date ? <Chip className={cn("px-1.5 py-0 text-[10px]", EXPIRY_TONE_CLASSES[tone])}>{expiryLabel(row.days)}</Chip> : null}
-                            </p>
-                          </div>
-                        </LineDetail>
-                      </TableCell>
-                      <TableCell className="text-white/80">{m.supplier_name || "—"}</TableCell>
-                      <TableCell className="tabular-nums text-white/85">{row.received}</TableCell>
-                      <TableCell>
-                        <div className="w-24 space-y-1">
-                          <p className="text-sm font-bold tabular-nums text-fuchsia-200">{trimNumber(row.sold)} sold</p>
-                          <QuantityBar row={row} />
+                      <TableCell className="px-2.5 py-2.5">
+                        <RecordHover
+                          lead={<InitialsAvatar name={m.name} className="size-10" />}
+                          title={m.name}
+                          subtitle={m.supplier_name || "No supplier"}
+                          tiles={[
+                            ["In stock", trimNumber(row.inStock), stockColor],
+                            ["Sold", `${trimNumber(row.sold)} of ${trimNumber(row.received)}`, "text-cyan-300"],
+                            ["Paid", formatCurrency(row.paid), "text-emerald-300"],
+                            ["Still owed", formatCurrency(row.due), owed ? "text-rose-300" : "text-sky-200"],
+                          ]}
+                          note={`${categoryName(m.category)} · Batch ${m.batch_number || "—"}`}
+                          onOpen={() => setDetail(row)}
+                        />
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1 sm:pl-[3.125rem]">
+                          {mode === "credit" && rank === 0 ? (
+                            <Chip className="border-rose-300/60 bg-rose-400/25 px-1.5 py-0 text-[10px] text-rose-50">Pay first</Chip>
+                          ) : (
+                            <span className="text-xs font-bold tabular-nums text-amber-300">#{rank + 1}</span>
+                          )}
+                          <span className="max-w-full truncate text-xs text-sky-200">Batch {m.batch_number || "—"}</span>
+                          {m.expiry_date ? (
+                            <Chip className={cn("px-1.5 py-0 text-[10px]", EXPIRY_TONE_CLASSES[expiryTone(row.days)])}>
+                              {expiryLabel(row.days)}
+                            </Chip>
+                          ) : null}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <p className={cn("font-bold tabular-nums", row.inStock <= 0 ? "text-rose-300" : isCritical(row.medicine) ? "text-rose-200" : "text-emerald-200")}>
-                          {trimNumber(row.inStock)}
+                      <TableCell className="hidden px-2.5 py-2.5 lg:table-cell">
+                        <p className="truncate font-semibold text-cyan-300" title={m.supplier_name}>
+                          {m.supplier_name || "No supplier"}
                         </p>
-                        {row.lost ? <p className="text-[11px] text-amber-200/80">{row.lost} lost</p> : null}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums">
-                        <p className="font-bold text-white/90">{formatCurrency(row.paid)}</p>
-                        <p className="text-xs text-white/55">of {formatCurrency(row.total)}</p>
+                      <TableCell className="px-2.5 py-2.5">
+                        <p className={cn("truncate font-display font-bold tabular-nums", stockColor)}>{trimNumber(row.inStock)} in stock</p>
+                        <p className="truncate text-xs tabular-nums text-sky-200">
+                          {trimNumber(row.sold)} sold of {trimNumber(row.received)}
+                          {row.lost ? ` · ${trimNumber(row.lost)} lost` : ""}
+                        </p>
+                        <QuantityBar row={row} className="mt-1.5" />
                       </TableCell>
-                      <TableCell>
-                        <PaymentChip row={row} />
+                      <TableCell className="px-2.5 py-2.5 text-right">
+                        <p className={cn("truncate font-display font-bold tabular-nums", owed ? "text-rose-300" : "text-emerald-300")}>
+                          {owed ? `${formatCurrency(row.due)} due` : "Fully paid"}
+                        </p>
+                        <p className="truncate text-xs tabular-nums text-sky-200" title={`Paid ${formatCurrency(row.paid)}`}>
+                          Paid {formatCurrency(row.paid)}
+                        </p>
+                        <p className="truncate text-xs tabular-nums text-sky-200">of {formatCurrency(row.total)}</p>
                       </TableCell>
                     </TableRow>
                   );
@@ -700,6 +596,14 @@ export function InventoryPaymentSection({
           <TablePagination page={safePage} pageSize={PAGE_SIZE} totalCount={totalCount} onPageChange={setPage} itemLabel="lines" />
         ) : null}
       </WorkspacePanel>
+
+      <RecordSheet
+        record={detail}
+        onClose={() => setDetail(null)}
+        view={(row) =>
+          lineSheet(row, purchases, stockLosses, suppliers.find((sup) => sup.supplier_name === row.medicine.supplier_name))
+        }
+      />
     </div>
   );
 }

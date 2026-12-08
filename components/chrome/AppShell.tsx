@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, ChevronDown, Clock3, LogOut, Store } from "lucide-react";
+import { CalendarDays, ChevronDown, Clock3, LogOut } from "lucide-react";
 
 import { NotificationBell, RefreshButton, type AppNotification } from "@/components/chrome/HeaderActions";
 import { BillingAlerts } from "@/components/billing/BillingAlerts";
@@ -71,6 +71,8 @@ type AppShellProps = {
   headerStats?: HeaderStat[];
   /** Reloads the page's data when the refresh button is pressed. */
   onRefresh?: () => Promise<unknown> | void;
+  /** Extra top-bar buttons for this role, shown before refresh. */
+  headerActions?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -88,6 +90,7 @@ export function AppShell({
   notifications = [],
   headerStats = [],
   onRefresh,
+  headerActions,
   children,
 }: AppShellProps) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -124,13 +127,13 @@ export function AppShell({
         <Sidebar
           collapsible="icon"
           variant="floating"
-          className="border-violet-400/25 **:data-[sidebar=sidebar]:border-violet-400/25 **:data-[sidebar=sidebar]:bg-[radial-gradient(ellipse_130%_36%_at_0%_0%,rgba(168,85,247,0.34),transparent_70%),radial-gradient(ellipse_130%_36%_at_100%_100%,rgba(34,211,238,0.2),transparent_70%),linear-gradient(175deg,#1a1252_0%,#0f0b3a_45%,#080620_100%)] **:data-[sidebar=sidebar]:shadow-[0_30px_70px_-34px_rgba(0,0,0,0.9),inset_-1px_0_0_rgba(168,85,247,0.25)]"
+          className="**:data-[sidebar=sidebar]:border-white/20 **:data-[sidebar=sidebar]:bg-[var(--base-main)] **:data-[sidebar=sidebar]:text-white **:data-[sidebar=sidebar]:shadow-[0_26px_54px_-30px_rgba(15,70,110,0.7)]"
         >
           <SidebarHeader className="p-3">
-            <div className="flex items-center gap-3 rounded-[1.1rem] border border-violet-300/30 bg-[linear-gradient(135deg,rgba(168,85,247,0.28),rgba(244,114,182,0.14))] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
-              <Avatar className="h-11 w-11 shrink-0 ring-2 ring-fuchsia-300/60">
+            <div className="flex items-center gap-3 rounded-[1.1rem] border border-white/25 bg-white/14 p-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+              <Avatar className="h-11 w-11 shrink-0 ring-2 ring-white/70">
                 <AvatarImage src={logo || "/assets/pharmacy.jpg"} alt={pharmacy || "Pharmacy"} />
-                <AvatarFallback className="bg-violet-500/30 text-violet-100">
+                <AvatarFallback className="bg-white text-teal-700">
                   {pharmacy ? pharmacy[0]?.toUpperCase() : "M"}
                 </AvatarFallback>
               </Avatar>
@@ -148,11 +151,11 @@ export function AppShell({
             </div>
           </SidebarHeader>
 
-          <SidebarSeparator className="bg-violet-300/20" />
+          <SidebarSeparator className="bg-white/20" />
 
           <SidebarContent className="px-2">
             <SidebarGroup>
-              <SidebarGroupLabel className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-violet-200/80">
+              <SidebarGroupLabel className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-white/75">
                 Modules
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -178,16 +181,16 @@ export function AppShell({
                           className={cn(
                             "h-11 rounded-[0.9rem]! border border-transparent transition-all duration-200",
                             active && !item.children
-                              ? "border-fuchsia-300/60 !bg-[linear-gradient(120deg,#7c3aed,#c026d3_60%,#ec4899)] !text-white shadow-[0_14px_30px_-12px_rgba(192,38,211,0.85)] hover:brightness-110"
+                              ? "!bg-white !text-teal-800 shadow-[0_12px_24px_-14px_rgba(0,0,0,0.5)]"
                               : active
-                                ? "border-violet-300/45 !bg-violet-500/22 !text-white"
-                                : "text-violet-50/90 hover:border-violet-300/30 hover:bg-violet-500/18 hover:text-white",
+                                ? "border-white/35 !bg-white/18 !text-white"
+                                : "text-white/90 hover:bg-white/16 hover:text-white",
                           )}
                         >
                           <item.icon
                             className={cn(
                               "size-4",
-                              active && !item.children ? "text-white" : "text-[rgb(var(--tint))]",
+                              active && !item.children ? "text-[rgb(var(--tint))]" : "text-white/90",
                             )}
                           />
                           <span className="text-sm font-semibold">{item.label}</span>
@@ -198,16 +201,16 @@ export function AppShell({
                           ) : null}
                         </SidebarMenuButton>
                         {item.children && groupOpen ? (
-                          <SidebarMenuSub className="mt-1.5 gap-1.5 border-violet-300/30 pr-0">
+                          <SidebarMenuSub className="mt-1.5 gap-1.5 border-white/30 pr-0">
                             {item.children.map((child) => (
                               <SidebarMenuSubItem key={child.key}>
                                 <SidebarMenuSubButton
                                   asChild
                                   isActive={selected === child.key}
                                   className={cn(
-                                    "h-10 w-full cursor-pointer justify-start rounded-xl border border-violet-300/15 !bg-violet-500/10 px-3 text-violet-50/90 transition-colors hover:!border-violet-300/40 hover:!bg-violet-500/22 hover:!text-white",
+                                    "h-10 w-full cursor-pointer justify-start rounded-xl border border-white/15 !bg-white/10 px-3 !text-white transition-colors hover:!border-white/35 hover:!bg-white/20 hover:!text-white",
                                     selected === child.key &&
-                                      "!border-fuchsia-300/60 !bg-[linear-gradient(120deg,#7c3aed,#c026d3_60%,#ec4899)] font-bold !text-white shadow-[0_10px_22px_-12px_rgba(192,38,211,0.85)] hover:!brightness-110 hover:!text-white",
+                                      "!border-white !bg-white font-bold !text-teal-800 hover:!bg-white hover:!text-teal-800",
                                   )}
                                 >
                                   <button type="button" className="w-full text-left" onClick={() => onSelect(child.key)}>
@@ -229,7 +232,7 @@ export function AppShell({
           <SidebarFooter className="space-y-2.5 p-3">
             <Button
               variant="outline"
-              className="w-full justify-start gap-2 rounded-xl border-violet-300/30 bg-violet-500/10 font-semibold text-violet-50 hover:border-red-200/70 hover:bg-red-500/70 hover:text-white active:bg-red-600/80 transition-colors group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+              className="w-full justify-start gap-2 rounded-xl border-white/30 bg-white/12 font-semibold text-white hover:border-white/60 hover:bg-rose-500 hover:text-white active:bg-red-600/80 transition-colors group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
               onClick={onLogout}
             >
               <LogOut className="h-4 w-4 shrink-0" />
@@ -242,7 +245,7 @@ export function AppShell({
 
         <SidebarInset className="min-h-svh min-w-0 bg-transparent">
           <header className="app-chrome-header sticky top-0 z-10">
-            <div className="flex h-[4.75rem] items-center gap-3 px-4 lg:gap-4 lg:px-6">
+            <div className="flex h-[4.25rem] items-center gap-3 px-4 lg:gap-4 lg:px-6">
               <SidebarTrigger className="size-10 shrink-0 rounded-xl border border-white/15 bg-white/8 text-white/80 hover:bg-white/18 hover:text-white" />
 
               <div className="flex min-w-0 items-center gap-3.5">
@@ -252,33 +255,20 @@ export function AppShell({
                   </span>
                 ) : null}
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="display-kicker gradient-text-spectrum !text-[0.56rem]">{roleLabel}</p>
-                    <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-400/12 px-2 py-0.5 sm:inline-flex">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
-                      <span className="text-[0.5rem] font-bold uppercase tracking-wider text-emerald-200">Live</span>
-                    </span>
-                    {pharmacy ? (
-                      <span className="hidden max-w-44 items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-2 py-0.5 text-[0.55rem] font-semibold text-white/80 xl:inline-flex">
-                        <Store className="size-3 shrink-0 text-fuchsia-200" />
-                        <span className="truncate">{pharmacy}</span>
-                      </span>
-                    ) : null}
-                  </div>
                   <h1 className="truncate font-display text-base font-bold tracking-tight text-white sm:text-lg">{pageTitle}</h1>
+                  <p className="truncate text-xs font-semibold text-emerald-300">{pharmacy || roleLabel}</p>
                 </div>
               </div>
 
               <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
                 {showProfile && displayName ? (
-                  <div className="flex items-center gap-2.5 rounded-full border border-cyan-300/30 bg-[linear-gradient(100deg,rgba(34,211,238,0.18),rgba(168,85,247,0.24),rgba(244,114,182,0.16))] py-1 pl-1 pr-3.5 shadow-[0_8px_22px_-14px_rgba(34,211,238,0.9)]">
-                    <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#a855f7_60%,#f472b6)] font-display text-xs font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
+                  <div className="flex items-center gap-2.5 rounded-full border border-emerald-300/35 bg-emerald-400/12 py-1 pl-1 pr-4">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#10b981,#2563eb)] font-display text-xs font-bold text-white">
                       {initials}
-                      <span className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-[#1a1252] bg-emerald-400" />
                     </span>
-                    <div className="hidden min-w-0 items-baseline gap-2 sm:flex">
-                      <span className="hidden text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-cyan-100/70 lg:inline">{greeting}</span>
-                      <span className="whitespace-nowrap font-display text-[0.8rem] font-bold text-white">{displayName}</span>
+                    <div className="hidden min-w-0 items-baseline gap-1.5 sm:flex">
+                      <span className="hidden text-xs font-medium text-white/70 lg:inline">{greeting},</span>
+                      <span className="whitespace-nowrap font-display text-sm font-bold text-white">{displayName}</span>
                     </div>
                   </div>
                 ) : null}
@@ -301,7 +291,7 @@ export function AppShell({
                 ))}
               </div>
 
-              {now ? (
+              {now && !showProfile ? (
                 <div className="hidden items-center gap-3 rounded-2xl border border-white/12 bg-white/6 px-3.5 py-1.5 xl:flex">
                   <div className="text-right leading-tight">
                     <p className="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">
@@ -321,6 +311,7 @@ export function AppShell({
               ) : null}
 
               <div className="flex items-center gap-2">
+                {headerActions}
                 <RefreshButton onRefresh={onRefresh} />
                 <NotificationBell notifications={notifications} onOpenTarget={onSelect} />
                 <BillingAlerts />

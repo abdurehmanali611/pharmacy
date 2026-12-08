@@ -96,15 +96,15 @@ export function ManagerAnalyticsCharts({
     }
     return [
       { name: "OK", count: counts.ok, fill: "#10d9a0" },
-      { name: "Critical", count: counts.critical, fill: "#f472b6" },
+      { name: "Critical", count: counts.critical, fill: "#fb8072" },
       { name: "Out", count: counts.out, fill: "#f87171" },
-      { name: "Expiring", count: counts.soon, fill: "#a78bfa" },
+      { name: "Expiring", count: counts.soon, fill: "#34d399" },
       { name: "Expired", count: counts.expired, fill: "#ef4444" },
     ].filter((row) => row.count > 0);
   }, [getExpiryLevel, getStockLevel, medicines]);
 
   const tooltipStyle = {
-    background: "#0d0b2b",
+    background: "var(--base-panel)",
     border: "1px solid rgba(255,255,255,0.15)",
     borderRadius: 12,
     fontSize: 11,
@@ -127,12 +127,12 @@ export function ManagerAnalyticsCharts({
                 <CartesianGrid stroke="rgba(255,255,255,0.07)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 10 }}
+                  tick={{ fill: "var(--base-chart-text)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10 }}
+                  tick={{ fill: "var(--base-chart-text)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   width={52}
@@ -145,7 +145,7 @@ export function ManagerAnalyticsCharts({
                     name === "sales" ? "Sales" : "Profit",
                   ]}
                 />
-                <Line type="monotone" dataKey="sales" stroke="#f472b6" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="sales" stroke="#fb8072" strokeWidth={3} dot={false} />
                 <Line type="monotone" dataKey="profit" stroke="#22d3ee" strokeWidth={3} dot={false} />
               </LineChart>
             </ResponsiveContainer>

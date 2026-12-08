@@ -7,10 +7,11 @@ import { AlertTriangle, BadgeDollarSign, BellRing, Boxes, Ban, Package, ReceiptT
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/chrome/AppShell";
-import type { HeaderStat } from "@/components/chrome/AppShell";
+import { ChangePasswordButton } from "@/components/manager/ChangePasswordButton";
 import type { AppNotification } from "@/components/chrome/HeaderActions";
 import { isCritical, isSellable, readyPacks, soldPacks, trimNumber, unitPrice, type SaleUnit } from "@/lib/packSelling";
 import { InventorySection } from "@/components/pharmacist/InventorySection";
+import { StatTile } from "@/components/pharmacist/kit";
 import { MedicineCatalog } from "@/components/pharmacist/MedicineCatalog";
 import { StockedOutSection } from "@/components/pharmacist/StockedOutSection";
 import { PharmacistApprovalsSection } from "@/components/pharmacist/PharmacistApprovalsSection";
@@ -186,7 +187,8 @@ export default function PharmacistView() {
 
   const pageMeta = getPharmacistPageMeta(selected);
 
-  const headerStats: HeaderStat[] = (() => {
+  // The signed-in agent's own figures for today, shown on the Sold page.
+  const myDay = (() => {
     const todayKey = new Date().toDateString();
     const myId = typeof window !== "undefined" ? localStorage.getItem("UserId") : null;
     const mine = sales.filter(
@@ -197,9 +199,9 @@ export default function PharmacistView() {
     const revenue = mine.reduce((s, p) => s + Number(p.total_price), 0);
     const units = mine.reduce((s, p) => s + soldPacks(p), 0);
     return [
-      { label: "Your sales today", value: formatCurrency(revenue), icon: BadgeDollarSign, tint: "violet" },
-      { label: "Units sold", value: trimNumber(units), icon: Package, tint: "cyan" },
-      { label: "Sale lines", value: String(mine.length), icon: ReceiptText, tint: "pink" },
+      { label: "Your sales today", value: formatCurrency(revenue), icon: BadgeDollarSign, tone: "emerald" as const },
+      { label: "Units you sold", value: trimNumber(units), icon: Package, tone: "sky" as const },
+      { label: "Your sale lines", value: String(mine.length), icon: ReceiptText, tone: "amber" as const },
     ];
   })();
 
@@ -237,63 +239,63 @@ export default function PharmacistView() {
       userName={agentName}
       userSubtitle="Sales agent"
       showProfile
+      headerActions={<ChangePasswordButton />}
       notifications={notifications}
-      headerStats={headerStats}
       onRefresh={loadData}
     >
       <div className="mx-auto max-w-7xl space-y-6 pb-8">
         {selected === "dispenser" ? (
           <>
-            <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-apex-orange/22 bg-[linear-gradient(120deg,rgba(168,85,247,0.16),rgba(13,11,43,0.94)_44%,rgba(30,64,175,0.16))] p-5 shadow-[0_24px_70px_-48px_rgba(168,85,247,0.55)] sm:p-6">
+            <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/20 bg-[linear-gradient(115deg,#08a473_0%,#0b9ec2_38%,#3b72f6_70%,#8b46f0_100%)] p-5 shadow-[0_28px_70px_-38px_rgba(59,130,246,0.9)] sm:p-6">
               <div aria-hidden className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full bg-apex-orange/10 blur-3xl" />
               <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-apex-orange/25 bg-apex-orange/10 text-apex-orange-light shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                     <Pill className="h-5 w-5" />
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-[0.65rem] font-bold uppercase tracking-[0.24em] text-apex-orange-light/85">
+                    <p className="text-[0.65rem] font-bold uppercase tracking-[0.24em] text-emerald-100">
                       Pharmacist · Sales counter
                     </p>
                     <h2 className="font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
                       A clear view of your counter
                     </h2>
-                    <p className="max-w-2xl text-sm leading-relaxed text-white/60">
+                    <p className="max-w-2xl text-sm leading-relaxed text-white/85">
                       Find a medicine, check its stock and place an order.
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:min-w-100">
-                  <div className="rounded-2xl border border-white/10 bg-[#06051a]/45 p-3 sm:p-3.5">
-                    <div className="flex items-center gap-1.5 text-white/55">
-                      <PackageCheck className="h-3.5 w-3.5 text-emerald-300" />
+                  <div className="rounded-2xl border border-white bg-white shadow-[0_14px_28px_-16px_rgba(5,10,40,0.7)] p-3 sm:p-3.5">
+                    <div className="flex items-center gap-1.5 text-slate-800">
+                      <PackageCheck className="h-3.5 w-3.5 text-emerald-600" />
                       <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Ready</span>
                     </div>
-                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-white sm:text-2xl">
+                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-slate-800 sm:text-2xl">
                       {inventorySummary.medicineCount}
                     </p>
-                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">medicines</p>
+                    <p className="mt-0.5 text-[0.65rem] text-slate-500 sm:text-xs">medicines</p>
                   </div>
-                  <div className="rounded-2xl border border-white/10 bg-[#06051a]/45 p-3 sm:p-3.5">
-                    <div className="flex items-center gap-1.5 text-white/55">
-                      <Boxes className="h-3.5 w-3.5 text-sky-200" />
+                  <div className="rounded-2xl border border-white bg-white shadow-[0_14px_28px_-16px_rgba(5,10,40,0.7)] p-3 sm:p-3.5">
+                    <div className="flex items-center gap-1.5 text-slate-800">
+                      <Boxes className="h-3.5 w-3.5 text-sky-600" />
                       <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Packs</span>
                     </div>
-                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-white sm:text-2xl">
+                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-slate-800 sm:text-2xl">
                       {inventorySummary.totalUnits.toLocaleString()}
                     </p>
-                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">ready to sell</p>
+                    <p className="mt-0.5 text-[0.65rem] text-slate-500 sm:text-xs">ready to sell</p>
                   </div>
-                  <div className="rounded-2xl border border-amber-300/15 bg-amber-400/5 p-3 sm:p-3.5">
-                    <div className="flex items-center gap-1.5 text-amber-100/70">
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 shadow-[0_14px_28px_-16px_rgba(5,10,40,0.7)] p-3 sm:p-3.5">
+                    <div className="flex items-center gap-1.5 text-slate-800">
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
                       <span className="text-[0.62rem] font-semibold uppercase tracking-wider sm:text-xs">Critical</span>
                     </div>
-                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-amber-100 sm:text-2xl">
+                    <p className="mt-2 font-display text-xl font-semibold tabular-nums text-amber-700 sm:text-2xl">
                       {inventorySummary.criticalCount}
                     </p>
-                    <p className="mt-0.5 text-[0.65rem] text-white/45 sm:text-xs">at critical level</p>
+                    <p className="mt-0.5 text-[0.65rem] text-slate-500 sm:text-xs">at critical level</p>
                   </div>
                 </div>
               </div>
@@ -332,8 +334,13 @@ export default function PharmacistView() {
                 Summary for {format(parseISO(salesDay), "PPP")}
               </p>
             </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {myDay.map((stat) => (
+                <StatTile key={stat.label} icon={stat.icon} tone={stat.tone} label={stat.label} value={stat.value} />
+              ))}
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
-              <Card className="glass panel-glow rounded-[1.5rem] border-apex-orange/15 bg-[linear-gradient(145deg,rgba(168,85,247,0.08),rgba(13,11,43,0.45)_60%,rgba(6,5,26,0.65))]">
+              <Card className="glass panel-glow rounded-[1.5rem] border-apex-orange/15 bg-[linear-gradient(145deg,rgba(16,200,150,0.08),rgb(var(--base-panel-rgb)/0.45)_60%,rgb(var(--base-panel-rgb)/0.65))]">
                 <CardContent className="p-5 sm:p-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">Total revenue</p>
                   <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-apex-orange-light">
@@ -341,7 +348,7 @@ export default function PharmacistView() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="glass panel-glow rounded-[1.5rem] border-sky-300/15 bg-[linear-gradient(145deg,rgba(99,102,241,0.12),rgba(13,11,43,0.45)_60%,rgba(6,5,26,0.65))]">
+              <Card className="glass panel-glow rounded-[1.5rem] border-sky-300/15 bg-[linear-gradient(145deg,rgba(37,99,235,0.12),rgb(var(--base-panel-rgb)/0.45)_60%,rgb(var(--base-panel-rgb)/0.65))]">
                 <CardContent className="p-5 sm:p-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">Items sold</p>
                   <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-white">
@@ -349,7 +356,7 @@ export default function PharmacistView() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="glass panel-glow rounded-[1.5rem] border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.045),rgba(13,11,43,0.45)_60%,rgba(6,5,26,0.65))]">
+              <Card className="glass panel-glow rounded-[1.5rem] border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.045),rgb(var(--base-panel-rgb)/0.45)_60%,rgb(var(--base-panel-rgb)/0.65))]">
                 <CardContent className="p-5 sm:p-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">Average sale</p>
                   <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-white">

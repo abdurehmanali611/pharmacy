@@ -117,7 +117,7 @@ export function StockLossDialog({
                   key={key}
                   className={cn(
                     "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition",
-                    selected ? option.active : "border-white/12 bg-white/4 hover:bg-white/8",
+                    selected ? option.active : "field-well",
                   )}
                 >
                   <input
@@ -176,7 +176,7 @@ export function StockLossDialog({
                     disabled={saving}
                     onChange={(e) => setQuantity(id, e.target.value)}
                     aria-label={`${medicine.name} quantity ${copy.verb}`}
-                    className="h-8 w-16 border-white/14 bg-[#120f3a] text-center tabular-nums text-white"
+                    className="h-8 w-16 border-white/14 bg-[var(--base-main)] text-center tabular-nums text-white"
                   />
                   <Button
                     type="button"
@@ -204,7 +204,7 @@ export function StockLossDialog({
               disabled={saving}
               onChange={(e) => setNote(e.target.value)}
               placeholder={copy.placeholder}
-              className="h-10 border-white/14 bg-[#120f3a] text-white"
+              className="h-10 border-white/14 bg-[var(--base-main)] text-white"
             />
           </div>
         </div>

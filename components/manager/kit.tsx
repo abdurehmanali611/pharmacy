@@ -57,7 +57,7 @@ export function InitialsAvatar({ name, className }: { name: string; className?: 
   return (
     <span
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br font-display text-sm font-bold text-white shadow-[0_8px_18px_-10px_rgba(168,85,247,0.8)] ring-2 ring-white/15",
+        "flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br font-display text-sm font-bold text-white shadow-[0_8px_18px_-10px_rgba(16,200,150,0.8)] ring-2 ring-white/15",
         AVATAR_TONES[hashIndex(name, AVATAR_TONES.length)],
         className,
       )}

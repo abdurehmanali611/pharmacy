@@ -38,6 +38,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      // The purple theme in globals.css; set in the markup so the first paint already has it.
+      data-role="app"
       className={cn(
         "h-full dark",
         "antialiased",

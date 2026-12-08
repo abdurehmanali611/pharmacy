@@ -9,40 +9,44 @@ import { cn } from "@/lib/utils";
  * gradient brand rail. Every export is a class string reused across auth screens.
  */
 const SPECTRUM_RAIL =
-  "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-1.5 before:opacity-90 before:bg-[linear-gradient(90deg,#fb7185,#fb923c,#fbbf24,#34d399,#22d3ee,#a855f7,#e879f9)]";
+  "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-1.5 before:opacity-90 before:bg-[linear-gradient(90deg,#fb7185,#fb923c,#fbbf24,#34d399,#22d3ee,#10b981,#38bdf8)]";
 
-export const AUTH_CARD_CLASS = `auth-shimmer relative w-full max-w-[28rem] overflow-hidden rounded-[1.75rem] border border-fuchsia-400/32 bg-[linear-gradient(160deg,rgba(31,25,86,0.93),rgba(12,10,42,0.96))] shadow-[0_30px_80px_-34px_rgba(0,0,0,0.85)] ring-1 ring-white/10 backdrop-blur-xl ${SPECTRUM_RAIL}`;
+export const AUTH_CARD_CLASS = `auth-shimmer relative w-full max-w-[28rem] overflow-hidden rounded-[1.75rem] border-[var(--base-edge)] bg-[var(--base-deep-2)] shadow-[0_34px_70px_-30px_rgba(4,6,30,0.85)] ${SPECTRUM_RAIL}`;
 
-export const AUTH_SIGNUP_CARD = `auth-shimmer relative mx-auto w-full max-w-2xl overflow-hidden rounded-[1.75rem] border border-fuchsia-400/32 bg-[linear-gradient(160deg,rgba(31,25,86,0.93),rgba(12,10,42,0.96))] shadow-[0_30px_80px_-34px_rgba(0,0,0,0.85)] ring-1 ring-white/10 backdrop-blur-xl ${SPECTRUM_RAIL} motion-safe:transition-shadow motion-safe:duration-500`;
+export const AUTH_SIGNUP_CARD = `auth-shimmer relative mx-auto w-full max-w-2xl overflow-hidden rounded-[1.75rem] border-[var(--base-edge)] bg-[var(--base-deep-2)] shadow-[0_34px_70px_-30px_rgba(4,6,30,0.85)] ${SPECTRUM_RAIL} motion-safe:transition-shadow motion-safe:duration-500`;
 
 export const AUTH_PANEL_WARM =
-  "rounded-2xl border border-orange-300/32 bg-[linear-gradient(140deg,rgba(251,146,60,0.17),rgba(244,114,182,0.1)_60%,rgba(10,8,40,0.5))] p-4 shadow-[0_12px_26px_-23px_rgba(251,146,60,0.5)] ring-1 ring-white/5";
+  "[&_label]:font-bold [&_label]:text-emerald-300 rounded-2xl border border-[var(--base-border)] border-l-4 border-l-emerald-400 bg-[var(--base-main)] p-4";
 
 export const AUTH_PANEL_COOL =
-  "rounded-2xl border border-cyan-300/32 bg-[linear-gradient(140deg,rgba(34,211,238,0.16),rgba(168,85,247,0.11)_60%,rgba(10,8,40,0.5))] p-4 shadow-[0_12px_26px_-23px_rgba(34,211,238,0.5)] ring-1 ring-white/5";
+  "[&_label]:font-bold [&_label]:text-cyan-300 rounded-2xl border border-[var(--base-border)] border-l-4 border-l-cyan-300 bg-[var(--base-main)] p-4";
 
 export const AUTH_BAND =
-  "border-fuchsia-400/22 bg-[linear-gradient(90deg,rgba(168,85,247,0.22),rgba(34,211,238,0.11)_55%,rgba(244,114,182,0.15))]";
+  "border-[var(--base-border)] bg-[var(--base-main)]";
 
 export const AUTH_EYEBROW =
-  "text-[11px] font-bold tracking-[0.25em] text-fuchsia-300 uppercase";
+  "inline-block rounded-full border border-[var(--base-edge)] bg-[var(--base-deep-2)] px-3.5 py-1 text-[11px] font-extrabold tracking-[0.22em] text-amber-300 uppercase";
 
 export const AUTH_TITLE =
-  "bg-[linear-gradient(90deg,#ffffff_0%,#f5d0fe_35%,#fda4af_70%,#fde68a_100%)] bg-clip-text font-display font-semibold tracking-tight text-transparent";
+  "font-display font-extrabold tracking-tight bg-[linear-gradient(90deg,#5eead4,#67e8f9_35%,#93c5fd_65%,#d8b4fe)] bg-clip-text text-transparent";
 
-export const AUTH_SUBTITLE = "leading-relaxed text-pretty text-violet-100/78";
+export const AUTH_SUBTITLE = "font-medium leading-relaxed text-pretty text-[#e3edff]";
 
-export const AUTH_MUTED = "text-violet-200/78";
+/** Secondary text on the dark card body. */
+export const AUTH_MUTED = "text-[var(--base-chart-text)]";
 
-export const AUTH_LABEL_WARM = "text-[13px] font-bold tracking-wide text-orange-200";
+/** Text on the header and footer bands. */
+export const AUTH_BAND_TEXT = "font-medium text-[#e3edff]";
+
+export const AUTH_LABEL_WARM = "text-[13px] font-bold tracking-wide text-emerald-300";
 
 export const AUTH_LABEL_COOL = "text-[13px] font-bold tracking-wide text-cyan-200";
 
 export const AUTH_LINK =
-  "font-bold text-fuchsia-300 underline-offset-4 transition-colors hover:text-white hover:underline";
+  "font-extrabold text-amber-300 underline underline-offset-4 transition-colors hover:text-white";
 
 export const AUTH_BUTTON =
-  "bg-[linear-gradient(120deg,#7439e0,#b82bd0_52%,#ea4466)] text-white shadow-[0_10px_24px_-13px_rgba(184,43,208,0.6)] hover:brightness-110";
+  "bg-[linear-gradient(120deg,#047857,#0369a1_50%,#4338ca)] text-white shadow-[0_14px_26px_-14px_rgba(0,0,0,0.8)] hover:brightness-110";
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -88,7 +92,7 @@ export function AuthShell({
         scrollMode === "auto" ? "min-h-dvh" : "h-dvh overflow-hidden",
       )}
     >
-      <aside className="relative hidden overflow-hidden bg-[linear-gradient(160deg,#4a1fa0_0%,#6430c8_32%,#a02cb4_68%,#d63e5c_100%)] text-white lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:px-12 lg:py-14">
+      <aside className="relative hidden overflow-hidden border-r border-[var(--base-border)] bg-[var(--base-main)] text-white lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:px-12 lg:py-14">
         <div
           aria-hidden
           className="auth-orb-a pointer-events-none absolute -left-16 -top-10 h-96 w-96 rounded-full bg-orange-400/22 blur-3xl"
@@ -114,30 +118,34 @@ export function AuthShell({
         </div>
 
         <div className="relative mt-2 flex max-w-sm flex-col gap-7">
-          <p className="auth-rise auth-delay-1 flex w-fit items-center gap-2 rounded-full border border-white/40 bg-white/16 px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_8px_20px_-12px_rgba(30,27,75,0.6)] backdrop-blur">
+          <p className="auth-rise auth-delay-1 flex w-fit items-center gap-2 rounded-full border border-[var(--base-edge)] bg-[var(--base-deep-2)] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_8px_20px_-12px_rgba(39,54,103,0.6)] backdrop-blur">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-200 opacity-80" />
-              <span className="relative inline-flex size-2 rounded-full bg-amber-200" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-300 opacity-80" />
+              <span className="relative inline-flex size-2 rounded-full bg-amber-300" />
             </span>
             Staff portal
           </p>
-          <p className="auth-rise auth-delay-1 text-balance font-display text-[2.15rem] font-bold leading-[1.1] tracking-tight text-white">
+          <p className="auth-rise auth-delay-1 text-balance font-display text-[2.15rem] font-extrabold leading-[1.1] tracking-tight text-white">
             Quiet, sharp control{" "}
-            <span className="bg-[linear-gradient(90deg,#fde68a,#fbf7ff)] bg-clip-text text-transparent">
+            <span className="bg-[linear-gradient(90deg,#5eead4,#67e8f9_35%,#93c5fd_65%,#d8b4fe)] bg-clip-text text-transparent">
               for every pharmacy role
             </span>
             .
           </p>
-          <p className="auth-rise auth-delay-2 text-sm leading-relaxed text-white/80">
-            Inventory, suppliers, invoices, cashouts and selling — one focused workspace for the counter.
+          <p className="auth-rise auth-delay-2 text-base font-medium leading-relaxed text-[#e3edff]">
+            <span className="font-bold text-emerald-300">Inventory</span>,{" "}
+            <span className="font-bold text-amber-300">suppliers</span>,{" "}
+            <span className="font-bold text-pink-300">invoices</span>,{" "}
+            <span className="font-bold text-cyan-300">cashouts</span> and{" "}
+            <span className="font-bold text-violet-300">selling</span> — one focused workspace for the counter.
           </p>
           <div className="auth-rise auth-delay-3 flex flex-wrap gap-2">
             {["Inventory", "Sales", "Suppliers", "Finance"].map((label, i) => (
               <span
                 key={label}
                 className={cn(
-                  "rounded-full border border-white/32 px-3 py-1 text-[11px] font-bold tracking-wide text-white backdrop-blur",
-                  ["bg-amber-400/26", "bg-cyan-400/26", "bg-emerald-400/26", "bg-white/18"][i],
+                  "rounded-full border border-[var(--base-edge)] bg-[var(--base-deep-2)] px-3.5 py-1.5 text-xs font-extrabold tracking-wide shadow-[0_10px_18px_-12px_rgba(15,23,80,0.8)]",
+                  ["text-emerald-300", "text-pink-300", "text-amber-300", "text-cyan-300"][i],
                 )}
               >
                 {label}
@@ -150,7 +158,7 @@ export function AuthShell({
           href={APEX.website}
           target="_blank"
           rel="noopener noreferrer"
-          className="auth-rise auth-delay-3 relative text-xs font-semibold tracking-[0.18em] text-white/75 uppercase transition-colors hover:text-white"
+          className="auth-rise auth-delay-3 relative w-fit text-sm font-extrabold tracking-[0.18em] text-amber-300 uppercase underline-offset-4 hover:underline"
         >
           {APEX.name}
         </a>
@@ -158,7 +166,7 @@ export function AuthShell({
 
       <div
         className={cn(
-          "relative flex min-h-0 flex-col items-center justify-center overflow-hidden bg-[linear-gradient(160deg,#0a0828_0%,#080620_55%,#06051a_100%)] px-4",
+          "relative flex min-h-0 flex-col items-center justify-center overflow-hidden auth-canvas px-4",
           scrollMode === "auto"
             ? compact
               ? "h-dvh"
@@ -182,9 +190,9 @@ export function AuthShell({
         <div
           className={cn(
             "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center overscroll-contain",
-            scrollMode === "disabled" ? "overflow-hidden" : "overflow-y-auto",
-            scrollMode === "hidden" && "no-scrollbar",
-            compact ? "px-1 py-4" : "px-1 py-8 lg:py-10",
+            "overflow-y-auto",
+            scrollMode !== "auto" && "no-scrollbar",
+            compact || scrollMode === "disabled" ? "px-1 py-4" : "px-1 py-8 lg:py-10",
             className,
           )}
         >

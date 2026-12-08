@@ -30,7 +30,7 @@ export function AuthShowcase({
           <h1 className="max-w-2xl text-balance font-display text-4xl font-bold leading-[0.92] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[0.92]">
             {sideTitle}
           </h1>
-          <p className="max-w-lg text-pretty text-base leading-8 text-white/55">{sideCopy}</p>
+          <p className="max-w-lg text-pretty text-base leading-8 text-[var(--base-text-5)]">{sideCopy}</p>
         </div>
       </div>
 
@@ -38,12 +38,12 @@ export function AuthShowcase({
         {highlights.map(([label, copy]) => (
           <div
             key={label}
-            className="rounded-[1.35rem] border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
+            className="rounded-[1.35rem] border border-[var(--base-border)] bg-[var(--base-deep)] p-4"
           >
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-apex-orange-light">
               {label}
             </p>
-            <p className="mt-2 text-sm leading-6 text-white/50">{copy}</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--base-text-4)]">{copy}</p>
           </div>
         ))}
       </div>

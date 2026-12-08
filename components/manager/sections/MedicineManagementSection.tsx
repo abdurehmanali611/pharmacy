@@ -5,13 +5,13 @@ import { format, parseISO } from "date-fns";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
-import { BadgeCheck, PackageX, Pencil, Pill, Upload, Wallet, X } from "lucide-react";
+import { PackageX, Pencil, Pill, Plus, X } from "lucide-react";
 import type { z } from "zod";
 
 import CustomFormField, { formFieldTypes } from "@/components/customFormField";
 import { ConfirmDeleteButton } from "@/components/manager/ConfirmDeleteButton";
 import { DateFilterPicker } from "@/components/manager/DateFilterPicker";
-import { Chip, EmptyState, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
+import { EmptyState, ListToolbar, SectionTitle, tableHeadClass } from "@/components/manager/kit";
 import { ExportMenu } from "@/components/manager/ExportMenu";
 import { BatchMedicineDialog } from "@/components/manager/batch/BatchMedicineDialog";
 import {
@@ -19,10 +19,9 @@ import {
   workspacePanelClass,
 } from "@/components/manager/workspace";
 import { StockLossDialog } from "@/components/manager/StockLossDialog";
+import { MedicineCell, MedicineSheet } from "@/components/manager/report/CreditMedicine";
 import { TablePagination } from "@/components/manager/TablePagination";
-import { DosageTag } from "@/components/DosageTag";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +31,6 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { MEDICINE_UNIT_OPTIONS, quantityWithUnit, unitLabel } from "@/lib/medicineUnits";
@@ -46,10 +44,10 @@ import { addMedicine } from "@/lib/validations";
 import type { MedicineData, SupplierData } from "@/lib/actions";
 
 const medicineEditControlClass =
-  "h-11 rounded-lg border-white/14 bg-[#120f3a] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
+  "h-11 rounded-lg border-white/14 bg-[var(--base-main)] text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
 const medicineEditLabelClass = "text-xs font-semibold text-white/65";
 const medicineEditTextareaClass =
-  "h-[13.5rem] min-h-[13.5rem] resize-none rounded-lg border-white/14 bg-[#120f3a] text-sm text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
+  "h-[13.5rem] min-h-[13.5rem] resize-none rounded-lg border-white/14 bg-[var(--base-main)] text-sm text-white placeholder:text-white/35 shadow-none focus-visible:border-teal-400/60 focus-visible:ring-teal-400/20";
 
 function getExpiryLevel(expiryDate?: string | null) {
   if (!expiryDate) return "none";
@@ -84,10 +82,39 @@ function PaidSummary({ received, cost, paid }: { received: number; cost: number;
   );
 }
 
+// Supplier and expiry drop out on narrow screens; the detail sheet keeps them.
+const MEDICINE_COLUMNS = [
+  ["Medicine", "w-[40%] max-md:w-auto"],
+  ["Supplier", "hidden lg:table-cell"],
+  ["Price & payment", "max-sm:w-[28%]"],
+  ["Expiry", "hidden md:table-cell"],
+  ["Actions", "w-[7.25rem] text-right"],
+] as const;
+
+/** Packs in the store and ready to sell, shown under the medicine's name. */
+function StockPills({ item }: { item: MedicineData }) {
+  const status = stockStatus(item);
+  const pill = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.68rem] font-bold tabular-nums";
+  if (status === "out") {
+    return <span className={cn(pill, "border-rose-400/60 bg-rose-500/20 text-rose-200")}>Out of stock</span>;
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      <span className={cn(pill, "border-cyan-300/50 bg-cyan-400/15 text-cyan-200")}>
+        {isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}
+      </span>
+      <span className={cn(pill, "border-violet-300/50 bg-violet-400/15 text-violet-200")}>Store {storePacks(item)}</span>
+      <span className={cn(pill, "border-emerald-300/50 bg-emerald-400/15 text-emerald-200")}>Ready {readyPacks(item)}</span>
+      {status === "critical" ? (
+        <span className={cn(pill, "border-amber-300/60 bg-amber-400/20 text-amber-200")}>Critical</span>
+      ) : null}
+    </span>
+  );
+}
+
 export function MedicineManagementSection({
   form,
   loading,
-  importing,
   medicineToEdit,
   medicines,
   medicineCount,
@@ -103,12 +130,10 @@ export function MedicineManagementSection({
   onCancelEdit,
   onDelete,
   onEdit,
-  onImport,
   onPageChange,
 }: {
   form: UseFormReturn<z.infer<typeof addMedicine>>;
   loading: boolean;
-  importing: boolean;
   medicineToEdit: MedicineData | null;
   medicines: MedicineData[];
   medicineCount: number;
@@ -125,13 +150,20 @@ export function MedicineManagementSection({
   onCancelEdit: () => void;
   onDelete: (id: string) => void | Promise<void>;
   onEdit: (medicine: MedicineData) => void;
-  onImport: (file: File) => void | Promise<void>;
   onPageChange: (page: number) => void;
 }) {
   const pageSize = 10;
 
   // Selection is keyed by id and keeps the medicine, so batch actions work across pages.
   const [selected, setSelected] = useState<Record<string, MedicineData>>({});
+  const [adding, setAdding] = useState(false);
+  const [editUploading, setEditUploading] = useState(false);
+  const [detail, setDetail] = useState<{ m: MedicineData; age: number } | null>(null);
+  const openDetail = (m: MedicineData) =>
+    setDetail({
+      m,
+      age: m.created_at ? Math.max(0, Math.round((Date.now() - new Date(m.created_at).getTime()) / 86_400_000)) : 0,
+    });
   const [lossDialog, setLossDialog] = useState<{ items: MedicineData[] } | null>(
     null,
   );
@@ -168,8 +200,17 @@ export function MedicineManagementSection({
 
       <div className="flex flex-col gap-6">
         {medicineToEdit ? (
-          <Dialog open onOpenChange={(open) => { if (!open) onCancelEdit(); }}>
-            <DialogContent className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-5xl">
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (open) return;
+              if (editUploading) toast.info("Wait for the image to finish uploading");
+              else onCancelEdit();
+            }}
+          >
+            <DialogContent
+              onInteractOutside={(event) => event.preventDefault()}
+              className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto p-0 text-white sm:max-w-5xl">
               <DialogHeader className="border-b border-white/10 px-6 py-5 pr-14">
                 <div className="flex items-center gap-3">
                   <span className="tint-icon tint-emerald flex size-10 shrink-0 items-center justify-center rounded-xl">
@@ -181,7 +222,13 @@ export function MedicineManagementSection({
                   </div>
                 </div>
               </DialogHeader>
-            <form className="grid gap-5 p-5 sm:p-6" onSubmit={form.handleSubmit(onSubmit, (errors) => {
+            <form className="grid gap-5 p-5 sm:p-6" onSubmit={form.handleSubmit((data) => {
+              if (editUploading) {
+                toast.info("Wait for the image to finish uploading");
+                return;
+              }
+              return onSubmit(data);
+            }, (errors) => {
               // Some fields (image, pack size...) have no visible message, so say what blocked the save.
               const first = Object.entries(errors)[0];
               toast.error(`${first?.[0]?.replace(/_/g, " ") ?? "A field"}: ${String(first?.[1]?.message ?? "is not valid")}`);
@@ -405,42 +452,23 @@ export function MedicineManagementSection({
                     label="Medicine image"
                     placeholder="Upload or take a medicine photo"
                     labelClassName={medicineEditLabelClass}
+                    onUploadingChange={setEditUploading}
                   />
                 </div>
               </section>
 
               <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-4">
-                <Button type="button" variant="outline" className="border-white/14 bg-white/5" onClick={onCancelEdit}>
+                <Button type="button" variant="outline" className="border-white/14 bg-white/5" disabled={editUploading} onClick={onCancelEdit}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={loading || !suppliers.length}>
-                  {loading ? "Saving..." : "Update medicine"}
+                <Button type="submit" disabled={loading || editUploading || !suppliers.length}>
+                  {loading ? "Saving..." : editUploading ? "Uploading image..." : "Update medicine"}
                 </Button>
               </div>
             </form>
             </DialogContent>
           </Dialog>
-        ) : (
-          <div className="space-y-3">
-            <BatchMedicineDialog suppliers={suppliers} onSuccess={onRefresh} />
-            <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/14 bg-white/5 px-4 py-2 text-sm font-medium text-white/80 transition hover:bg-white/8">
-              <Upload className="h-4 w-4 text-apex-orange-light" />
-              {importing ? "Importing..." : "Import Excel"}
-              <input
-                type="file"
-                accept=".xlsx"
-                className="hidden"
-                disabled={importing}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  void onImport(file);
-                  event.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-        )}
+        ) : null}
 
         <Card className={cn(workspacePanelClass, "overflow-hidden")}>
           <CardContent className="space-y-5 p-5 sm:p-6">
@@ -450,6 +478,15 @@ export function MedicineManagementSection({
               title="Medicine inventory"
               subtitle="Search, filter and act on stock and expiry"
               right={
+                <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  className="gap-1.5 bg-none bg-emerald-400 font-bold text-[#06231a] hover:bg-emerald-300"
+                  onClick={() => setAdding(true)}
+                >
+                  <Plus className="size-4" />
+                  Add medicine
+                </Button>
                 <ExportMenu
                   pdf={false}
                   build={() => {
@@ -506,6 +543,7 @@ export function MedicineManagementSection({
                     };
                   }}
                 />
+                </div>
               }
             />
             <ListToolbar
@@ -549,11 +587,11 @@ export function MedicineManagementSection({
               </div>
             ) : null}
 
-            <div className={cn(workspaceInnerPanelClass, "overflow-x-auto")}>
-              <Table>
+            <div className={cn(workspaceInnerPanelClass, "overflow-hidden")}>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="w-10">
+                    <TableHead className="w-9 px-2">
                       <Checkbox
                         checked={allPageSelected ? true : pageSelectedCount ? "indeterminate" : false}
                         disabled={!medicines.length}
@@ -561,185 +599,110 @@ export function MedicineManagementSection({
                         aria-label="Select all medicines on this page"
                       />
                     </TableHead>
-                    {["Medicine", "Category", "Supplier", "Stock", "Payment", "Price", "Expiry", "Actions"].map((h) => (
-                      <TableHead key={h} className={tableHeadClass}>
-                        {h}
+                    {MEDICINE_COLUMNS.map(([label, width]) => (
+                      <TableHead key={label} className={cn(tableHeadClass, "truncate px-2 tracking-wider", width)}>
+                        {label}
                       </TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {medicines.length ? (
-                    medicines.map((item) => (
-                      <TableRow
-                        key={item.id}
-                        className="border-white/8"
-                        data-state={selected[String(item.id)] ? "selected" : undefined}
-                      >
-                        <TableCell>
-                          <Checkbox
-                            checked={Boolean(selected[String(item.id)])}
-                            onCheckedChange={(checked) => toggleOne(item, checked === true)}
-                            aria-label={`Select ${item.name}`}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-3">
-                              <Avatar className="size-11 rounded-xl border border-apex-orange/20 bg-apex-orange/10">
-                                <AvatarImage src={item.image_url || undefined} alt={`${item.name} medicine`} />
-                                <AvatarFallback className="rounded-xl bg-apex-orange/10 text-xs font-bold uppercase text-apex-orange-light">
-                                  {item.name
-                                    .trim()
-                                    .split(/\s+/)
-                                    .slice(0, 2)
-                                    .map((part) => part[0])
-                                    .join("") || "M"}
-                                </AvatarFallback>
-                              </Avatar>
-                              <p className="flex flex-wrap items-center gap-1.5 font-medium text-white/90">
-                                {item.name}
-                                <DosageTag value={item.dosage} />
-                              </p>
+                    medicines.map((item) => {
+                      const expiry = getExpiryLevel(item.expiry_date);
+                      return (
+                        <TableRow
+                          key={item.id}
+                          className="border-white/8"
+                          data-state={selected[String(item.id)] ? "selected" : undefined}
+                        >
+                          <TableCell className="px-2 py-2.5">
+                            <Checkbox
+                              checked={Boolean(selected[String(item.id)])}
+                              onCheckedChange={(checked) => toggleOne(item, checked === true)}
+                              aria-label={`Select ${item.name}`}
+                            />
+                          </TableCell>
+                          <TableCell className="px-2 py-2.5">
+                            <MedicineCell m={item} onOpen={() => openDetail(item)} />
+                            <div className="mt-1.5 lg:pl-[2.875rem]">
+                              <StockPills item={item} />
                             </div>
-                            <p className="text-xs text-white/40">Batch: {item.batch_number || "N/A"}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Chip seed={item.category || "other"}>
-                            {DRUG_CATEGORIES.find((c) => c.value === item.category)?.name ??
-                              item.category ??
-                              "Uncategorized"}
-                          </Chip>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <p className="text-white/85">{item.supplier_name}</p>
-                            <p className="text-xs text-white/40">{item.supplier_phone || "No phone"}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {(() => {
-                            const status = stockStatus(item);
-                            return (
-                              <div className="space-y-1">
-                                {status === "out" ? (
-                                  <Badge variant="destructive" className="font-bold tracking-[0.18em]">
-                                    OUT
-                                  </Badge>
-                                ) : status === "critical" ? (
-                                  <Badge variant="destructive" className="gap-1.5 font-bold tracking-[0.18em]">
-                                    <span className="size-1.5 animate-pulse rounded-full bg-white" />
-                                    CRITICAL
-                                  </Badge>
-                                ) : (
-                                  <Badge variant="outline" className="font-bold">
-                                    IN STOCK
-                                  </Badge>
-                                )}
-                                <p className={cn("text-xs font-semibold", status === "out" ? "text-red-300" : "text-white/70")}>
-                                  {status === "out" ? "0 left" : isSplittable(item) ? stockText(item) : quantityWithUnit(item.quantity, item.unit)}
-                                </p>
-                                {status === "out" ? null : (
-                                  <p className="text-[0.68rem] tabular-nums text-white/50">
-                                    Store {storePacks(item)} · Ready {readyPacks(item)}
-                                  </p>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </TableCell>
-                        <TableCell>
-                          {item.payment_status === "credit" ? (
-                            <div className="space-y-1">
-                              <Chip className="border-rose-300/45 bg-rose-400/15 text-rose-200">
-                                <Wallet className="size-3" />
-                                On credit
-                              </Chip>
-                              <p className="text-xs font-semibold tabular-nums text-rose-200">
-                                {formatCurrency(Number(item.credit_amount ?? 0))} due
+                          </TableCell>
+                          <TableCell className="hidden px-2 py-2.5 lg:table-cell">
+                            <p className="truncate font-semibold text-cyan-200" title={item.supplier_name}>{item.supplier_name || "—"}</p>
+                            <p className="truncate text-xs text-sky-200">{item.supplier_phone || "No phone"}</p>
+                          </TableCell>
+                          <TableCell className="px-2 py-2.5">
+                            <p className="truncate font-display font-bold tabular-nums text-emerald-300" title={formatCurrency(item.price)}>
+                              {formatCurrency(item.price)}
+                            </p>
+                            {item.payment_status === "credit" ? (
+                              <p className="truncate text-xs font-bold text-rose-300" title={`${formatCurrency(Number(item.credit_amount ?? 0))} still owed`}>
+                                Owes {formatCurrency(Number(item.credit_amount ?? 0))}
                               </p>
-                            </div>
-                          ) : (
-                            <Chip className="border-emerald-300/45 bg-emerald-400/15 text-emerald-200">
-                              <BadgeCheck className="size-3" />
-                              Fully paid
-                            </Chip>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center rounded-xl border border-emerald-300/40 bg-[linear-gradient(135deg,rgba(52,211,153,0.22),rgba(34,211,238,0.18))] px-3 py-1 font-display text-sm font-bold tabular-nums text-white">
-                            {formatCurrency(item.price)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {(() => {
-                            const expiryLevel = getExpiryLevel(item.expiry_date);
-                            if (!item.expiry_date) {
-                              return <span className="text-sm text-white/40">No date</span>;
-                            }
-                            return (
-                              <div className="space-y-1">
-                                <Badge
-                                  variant={
-                                    expiryLevel === "expired"
-                                      ? "destructive"
-                                      : expiryLevel === "soon"
-                                        ? "secondary"
-                                        : "outline"
-                                  }
-                                  className={expiryLevel === "ok" ? "font-bold" : "font-bold tracking-[0.18em]"}
+                            ) : (
+                              <p className="truncate text-xs font-semibold text-sky-200">Fully paid</p>
+                            )}
+                          </TableCell>
+                          <TableCell className="hidden px-2 py-2.5 md:table-cell">
+                            {item.expiry_date ? (
+                              <>
+                                <p className="truncate font-semibold text-white">{format(parseISO(item.expiry_date), "MMM d, yyyy")}</p>
+                                <p
+                                  className={cn(
+                                    "truncate text-xs font-bold",
+                                    expiry === "expired" ? "text-rose-300" : expiry === "soon" ? "text-amber-300" : "text-emerald-300",
+                                  )}
                                 >
-                                  {expiryLevel === "expired" ? "EXPIRED" : expiryLevel === "soon" ? "SOON" : "OK"}
-                                </Badge>
-                                <p className="text-xs font-semibold text-white/65">
-                                  {format(parseISO(item.expiry_date), "PPP")}
+                                  {expiry === "expired" ? "Expired" : expiry === "soon" ? "Expires soon" : "OK"}
                                 </p>
-                              </div>
-                            );
-                          })()}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                          <Button
-                            size="icon-sm"
-                            variant="outline"
-                             
-                            onClick={() => onEdit(item)}
-                            aria-label={`Edit ${item.name}`}
-                            title={`Edit ${item.name}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon-sm"
-                            variant="outline"
-                            disabled={Number(item.quantity) <= 0}
-                            onClick={() => setLossDialog({ items: [item] })}
-                            aria-label={`Register ${item.name} as damaged or recalled`}
-                            title="Damaged / Recall"
-                          >
-                            <PackageX className="h-4 w-4 text-amber-300" />
-                          </Button>
-                          <ConfirmDeleteButton
-                            title="Delete medicine?"
-                            description={`Remove ${item.name} from inventory. This action cannot be undone.`}
-                            onConfirm={() => onDelete(item.id)}
-                            iconOnly
-                            ariaLabel={`Delete ${item.name}`}
-                          />
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
+                              </>
+                            ) : (
+                              <p className="truncate text-sm text-sky-200">No date</p>
+                            )}
+                          </TableCell>
+                          <TableCell className="px-1.5 py-2.5">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="icon-sm"
+                                variant="outline"
+                                onClick={() => onEdit(item)}
+                                aria-label={`Edit ${item.name}`}
+                                title={`Edit ${item.name}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon-sm"
+                                variant="outline"
+                                disabled={Number(item.quantity) <= 0}
+                                onClick={() => setLossDialog({ items: [item] })}
+                                aria-label={`Register ${item.name} as damaged or recalled`}
+                                title="Damaged / Recall"
+                              >
+                                <PackageX className="h-4 w-4 text-amber-300" />
+                              </Button>
+                              <ConfirmDeleteButton
+                                title="Delete medicine?"
+                                description={`Remove ${item.name} from inventory. This action cannot be undone.`}
+                                onConfirm={() => onDelete(item.id)}
+                                iconOnly
+                                ariaLabel={`Delete ${item.name}`}
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
                   ) : (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={9} className="p-4">
+                      <TableCell colSpan={MEDICINE_COLUMNS.length + 1} className="whitespace-normal p-4">
                         <EmptyState
                           icon={Pill}
                           tint="emerald"
                           title="No medicines found"
-                          description="Try another search or add stock above."
+                          description="Try another search or use Add medicine."
                         />
                       </TableCell>
                     </TableRow>
@@ -755,21 +718,12 @@ export function MedicineManagementSection({
               onPageChange={onPageChange}
               itemLabel="medicines"
             />
-
-            <div className={cn(workspaceInnerPanelClass, "p-4 text-sm")}>
-              <p className="font-semibold text-white/85">Excel import format</p>
-              <p className="mt-2 leading-6 text-white/50">
-                Columns: name, category, price, cost, quantity, batch_number, expiry_date, description, supplier_name, supplier_phone, supplier_email. Missing suppliers are created for you.
-              </p>
-              <Button asChild variant="outline" className="mt-4 border-white/12 bg-white/5">
-                <a href="/sample/medicines-sample.xlsx" download>
-                  Download sample Excel
-                </a>
-              </Button>
-            </div>
           </CardContent>
         </Card>
       </div>
+
+      <BatchMedicineDialog open={adding} onOpenChange={setAdding} suppliers={suppliers} onSuccess={onRefresh} />
+      <MedicineSheet line={detail} onClose={() => setDetail(null)} />
 
       <StockLossDialog
         open={lossDialog !== null}
