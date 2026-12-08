@@ -95,7 +95,6 @@ const CountrySelect = ({
     <Popover
       modal
       open={isOpen}
-      modal
       onOpenChange={(open) => {
         setIsOpen(open);
         open && setSearchValue("");

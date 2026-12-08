@@ -266,7 +266,7 @@ export function PharmacistApprovalsSection({
                         </p>
                       ) : (
                         <p className="mb-3 text-sm text-white/60">
-                          Confirm quantities within the manager's bands. Accept completes the sale; reject cancels it.
+                          Confirm quantities within the manager&apos;s bands. Accept completes the sale; reject cancels it.
                         </p>
                       )}
 
