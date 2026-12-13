@@ -17,6 +17,7 @@ export const DOSAGE_OPTIONS = [
   { value: "cream", label: "Cream" },
   { value: "ointment", label: "Ointment" },
   { value: "suppository", label: "Suppository" },
+  { value: "sachet", label: "Sachet" },
 ];
 
 export const DRUG_CATEGORIES: DrugCategoryOption[] = [
