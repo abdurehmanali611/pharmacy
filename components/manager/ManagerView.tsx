@@ -271,6 +271,8 @@ export default function ManagerView() {
         const saved = await EditMedicine({ ...data, id: medicineToEdit.id }, medicineToEdit, setLoading);
         // Keep the dialog open when the server refused the change, so nothing typed is lost.
         if (!saved) return;
+        // Show the saved values at once; the full refresh below takes a moment.
+        setMedicines((rows) => rows.map((row) => (row.id === saved.id ? saved : row)));
         setMedicineToEdit(null);
       } else {
         await createMedicine(data, setLoading);

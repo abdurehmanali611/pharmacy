@@ -225,14 +225,18 @@ export function BatchMedicineDialog({
       image_url: line.image_url.trim(),
     }));
 
+    const savedIds: string[] = [];
     try {
-      await createBatchMedicines(payload, setSubmitting);
-      await onSuccess();
+      await createBatchMedicines(payload, setSubmitting, (index) => savedIds.push(lines[index].id));
+      // Clear before refreshing: the refresh is slow and the form must not reopen with saved data.
       setLines([createEmptyLine()]);
       onOpenChange(false);
     } catch {
-      // Handled in action
+      // Handled in action. Keep only the lines that were not saved, so a retry adds no duplicates.
+      if (!savedIds.length) return;
+      setLines((prev) => prev.filter((line) => !savedIds.includes(line.id)));
     }
+    await onSuccess();
   };
 
   return (

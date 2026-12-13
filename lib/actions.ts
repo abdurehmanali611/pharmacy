@@ -2,6 +2,7 @@
 import axios, { type AxiosError } from "axios"
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 const DEFAULT_API_BASE_URL = "https://pharmacy-backend-ebon-delta.vercel.app/api";
 
@@ -688,7 +689,7 @@ export async function createMedicine(data: addMedicine, setLoading: (loading: bo
       supplier_id: Number(data.supplier_id),
       expiry_date:
         data.expiry_date instanceof Date
-          ? data.expiry_date.toISOString().slice(0, 10)
+          ? format(data.expiry_date, "yyyy-MM-dd")
           : (data.expiry_date ?? null),
     };
     const response = await api.post("/medicines/", payload);
@@ -704,22 +705,25 @@ export async function createMedicine(data: addMedicine, setLoading: (loading: bo
 export async function createBatchMedicines(
   items: addMedicine[],
   setLoading: (loading: boolean) => void,
+  /** Called as each line is saved, so a failure part-way does not leave saved lines in the form. */
+  onCreated?: (index: number) => void,
 ) {
   if (!items.length) return [];
   try {
     setLoading(true);
     const created: any[] = [];
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       const payload = {
         ...item,
         supplier_id: Number(item.supplier_id),
         expiry_date:
           item.expiry_date instanceof Date
-            ? item.expiry_date.toISOString().slice(0, 10)
+            ? format(item.expiry_date, "yyyy-MM-dd")
             : (item.expiry_date ?? null),
       };
       const res = await api.post("/medicines/", payload);
       created.push(res.data);
+      onCreated?.(index);
     }
     toast.success(`${created.length} medicine${created.length === 1 ? "" : "s"} added to inventory`);
     return created;
@@ -813,7 +817,7 @@ export async function EditMedicine(
       supplier_id: Number(data.supplier_id),
       expiry_date:
         data.expiry_date instanceof Date
-          ? data.expiry_date.toISOString().slice(0, 10)
+          ? format(data.expiry_date, "yyyy-MM-dd")
           : (data.expiry_date ?? null),
     };
     const response = await api.put(`/medicines/${data.id}/`, payload);
@@ -1285,7 +1289,7 @@ export async function createInvoiceRecord(data: createInvoice, setLoading: (load
       supplier_id: Number(data.supplier_id),
       invoice_date:
         data.invoice_date instanceof Date
-          ? data.invoice_date.toISOString().slice(0, 10)
+          ? format(data.invoice_date, "yyyy-MM-dd")
           : data.invoice_date,
     };
     const response = await api.post("/invoices/", payload);
@@ -1312,7 +1316,7 @@ export async function createBatchInvoices(
         supplier_id: Number(item.supplier_id),
         invoice_date:
           item.invoice_date instanceof Date
-            ? item.invoice_date.toISOString().slice(0, 10)
+            ? format(item.invoice_date, "yyyy-MM-dd")
             : item.invoice_date,
       };
       const res = await api.post("/invoices/", payload);
@@ -1347,7 +1351,7 @@ export async function editInvoiceRecord(data: updateInvoice, setLoading: (loadin
       supplier_id: Number(data.supplier_id),
       invoice_date:
         data.invoice_date instanceof Date
-          ? data.invoice_date.toISOString().slice(0, 10)
+          ? format(data.invoice_date, "yyyy-MM-dd")
           : data.invoice_date,
     };
     const response = await api.put(`/invoices/${data.id}/`, payload);
