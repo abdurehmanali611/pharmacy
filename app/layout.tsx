@@ -55,6 +55,7 @@ export default function RootLayout({
           <Toaster richColors position="top-right" />
         </ThemeProvider>
       </body>
+      <script defer src="https://medicare-analytics.apxcore.io/script.js" data-website-id="690f857f-be9c-47a0-ae62-de955a6621a9"></script>
     </html>
   );
 }
